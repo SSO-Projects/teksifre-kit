@@ -1,0 +1,31 @@
+{
+  "name": "@teksifre/client",
+  "version": "0.1.0",
+  "description": "Node.js / Next.js / NestJS uygulamalarını TekSifre tek oturum açma (SSO) sistemine bağlar: OpenID Connect girişi (Authorization Code + PKCE), rol eşleme, çıkış ve back-channel logout.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "jose": "6.2.17",
+    "openid-client": "6.8.9"
+  },
+  "license": "UNLICENSED",
+  "author": "SSO-Projects"
+}

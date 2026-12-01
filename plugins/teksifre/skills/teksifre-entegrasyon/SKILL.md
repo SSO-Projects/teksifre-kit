@@ -1,0 +1,94 @@
+---
+name: teksifre-entegrasyon
+description: Bir otomasyonu TekSifre tek oturum açma (SSO, OpenID Connect) sistemine bağlar ya da yeni projeyi baştan TekSifre'ye göre kurar. Projeyi inceleyip uyumluluk raporu yazar, ortak paketle girişi/rolleri/çıkışı bağlar, yerel TekSifre kaydı için teksifre-istemci.json üretir, kendi kendine testi çalıştırır ve canlı kayıt başvurusunu hazırlar. Kullanıcı "TekSifre", "tek şifre", "SSO", "tek oturum", "kurumsal giriş" ile bağlama, uyumluluk, entegrasyon, giriş sistemini değiştirme veya TekSifre testinden söz ettiğinde kullan.
+---
+
+# TekSifre entegrasyonu
+
+TekSifre, üniversitenin bütün otomasyonlarının ortak giriş sistemidir (OpenID Connect sağlayıcısı). Kullanıcı bir kez
+girer, izinli olduğu bütün uygulamalara parolasız geçer; çıkınca hepsinden çıkar. Bu skill bir projeyi ona bağlar.
+
+Kitin kaynağı: https://github.com/SSO-Projects/teksifre-kit. Ortak kurallar bu skill içindeki `referans/kurallar.md` dosyasındadır;
+test aracı ve paketler kitin Releases sayfasından indirilir.
+
+## Değişmez kurallar
+
+- **Önce rapor, sonra kod.** Rapor yazılıp kullanıcı açık kararları vermeden projede kod değiştirme.
+- Ayrı dalda çalış (`teksifre-entegrasyonu`). Commit ve push'u kullanıcı isterse yap.
+- Uygulamanın **iş kurallarına dokunma** (not hesaplama, başvuru akışı ...). Değişiklik giriş/çıkış/kimlik katmanında kalır.
+- Giriş/çıkış/back-channel kodunu **elle yazma**: ortak paketi kullan (`referans/dotnet.md`, `referans/node.md`).
+- Token'ı tarayıcıda tutma; sunucusu olan uygulama gizli istemcidir. Sırrı depoya yazma.
+- Rol, port, `client_id` adlarını `referans/kurallar.md`'den al; kendi kafana göre rol uydurma. Yeni rol gerekiyorsa
+  yerelde `yeniRoller` ile tanımla ve canlı için rol başvurusu hazırla.
+- `department` bölümün ADIdır; `title` unvandır, rol değildir; kullanıcıyı `sub` ile eşleştir.
+- Dış hizmete (GitHub issue, paket yayını) kullanıcı onayı olmadan bir şey gönderme.
+
+## 0. Ön koşul: yerel TekSifre
+
+`http://localhost:5000/.well-known/openid-configuration` 200 dönüyor mu bak. Dönmüyorsa kullanıcıya şunu söyle ve bekle:
+
+> Kitin Releases sayfasından işletim sisteminize uygun `TekSifre-yerel-*.zip` dosyasını indirip açın ve
+> `baslat` betiğini çalıştırın (Windows: `baslat.cmd`). TekSifre http://localhost:5000 adresinde demo kullanıcılarla açılır.
+> Demo parolası: `Demo2026!Sifre` — kullanıcılar: `yonetici`, `231101001` (öğrenci), `akademik1`, `idari1`, `baskan1` (iki rollü).
+
+## 1. Projeyi tanı ve yolu seç
+
+Projeyi oku: dil/çatı, nasıl çalıştığı, portlar, veritabanı, mevcut giriş sistemi (kullanıcı tablosu, parola, oturum/JWT,
+`localStorage`), roller, kimlerin kullandığı (kurum dışı kullanıcı var mı?), veri kapsamı (kişi kendi kaydını mı, bölüm
+yetkilisi kendi bölümünü mü görüyor).
+
+Yolu seç ve kullanıcıya söyle:
+
+| Durum | Yol |
+|---|---|
+| Çalışan bir giriş sistemi var | **A — Dönüştür** (`referans/donusum.md`) |
+| Giriş yarım ya da yok, iş ekranları var | **B — Yarım**: A gibi incele, giriş kısmında C'yi uygula |
+| Proje yeni / boş | **C — Baştan kur** (`referans/yeni-proje.md`) |
+
+## 2. Uyumluluk raporu
+
+`referans/rapor-sablonu.md` biçiminde `docs/teksifre-entegrasyonu.md` yaz (dosya:satır referanslarıyla). Sonra
+**açık kararları** kullanıcıya sor (soru aracı varsa onunla, yoksa numaralı liste). Tipik kararlar:
+
+- Uygulamaya hangi TekSifre rolleri girebilir? (`izinliRoller`)
+- Uygulama yöneticisi TekSifre rolüyle mi (önerilen: `<Kısaltma>Yoneticisi`) yoksa uygulama içinden mi atanır?
+- Mevcut kullanıcılar ilk girişte neyle eşleşir (personel/öğrenci no, e-posta)?
+- TekSifre'de olmayan zorunlu alanlar (T.C. no, telefon ...) için profil tamamlama ekranı
+- Kurum dışı kullanıcılar varsa ne olacak (TekSifre'de hesapları yok — canlı için yöneticiyle konuşulacak konu)
+
+Cevapları rapora işle. Kullanıcı onay vermeden 3. adıma geçme.
+
+## 3. Bağla
+
+1. Dal aç: `git switch -c teksifre-entegrasyonu`.
+2. Portu `referans/kurallar.md` tablosundan al; uygulamanın portlarını ona taşı (çakışma TekSifre'nin 5000'iyle olmasın).
+3. Projenin köküne `teksifre-istemci.json` yaz (`referans/kayit.md`). `.gitignore`'a ekleme; yerel sır demo amaçlıdır,
+   ama gerçek bir sır asla bu dosyaya yazılmaz.
+4. Yığına göre uygula:
+   - ASP.NET Core → `referans/dotnet.md`
+   - Node / Next.js / NestJS / Express → `referans/node.md`
+   - Ayrı React/Vite/Angular arayüzü → arayüz kısmı her iki dosyada da var
+5. Eski giriş/parola/kayıt ekranlarını, parolalı seed kullanıcılarını, `localStorage` token kodunu kaldır;
+   TekSifre'de olmayan zorunlu bilgiler için profil tamamlama ekranı ekle.
+6. Projenin kendi testlerini güncelle ve çalıştır.
+
+## 4. Yerelde kaydet ve test et
+
+1. TekSifre'yi json ile yeniden başlat: `baslat.cmd <proje yolu>\teksifre-istemci.json`
+   (TekSifre deposundan çalışıyorsa: `dotnet run --project src/TekSifre.IdP -- --istemci <yol>`).
+   Açılış günlüğünde "… kaydedildi/güncellendi" satırını gör; hata varsa json'u düzelt.
+2. Uygulamayı çalıştır.
+3. Test aracını çalıştır (proje kökünde):
+   ```bash
+   node <kit>/arac/teksifre-dogrula.mjs teksifre-istemci.json
+   ```
+   Kit yerelde yoksa: `curl -LO https://github.com/SSO-Projects/teksifre-kit/releases/latest/download/teksifre-dogrula.mjs`.
+4. Kalan her denetimi aracın ipucuna göre düzelt, tüm denetimler geçene kadar tekrarla. Kalanı "geçti" diye raporlama.
+
+## 5. Bitir
+
+- Raporun sonuna "Durum: yerel test N/N geçti (tarih)" ve yapılan değişikliklerin özetini ekle.
+- Canlı kayıt başvurusu metnini hazırla (`referans/kayit.md` → "Canlı kayıt") ve kullanıcıya ver: kit deposunda
+  **Issues → New issue → Canlı kayıt** formuna yapıştıracak. Yeni rol gerekiyorsa **Yeni rol** formu için de metin hazırla.
+  Kullanıcı açıkça isterse ve `gh` yetkisi varsa issue'yu `gh issue create` ile sen aç.
+- Kullanıcıya kısa özet ver: ne değişti, test sonucu, sıradaki adım (başvuru).

@@ -1,0 +1,17 @@
+{
+  "name": "teksifre",
+  "owner": {
+    "name": "SSO-Projects"
+  },
+  "metadata": {
+    "description": "Selçuk Üniversitesi otomasyonlarını TekSifre tek oturum açma sistemine bağlama kiti."
+  },
+  "plugins": [
+    {
+      "name": "teksifre",
+      "source": "./plugins/teksifre",
+      "description": "Projeyi inceleyip TekSifre uyumluluk raporu çıkarır, ortak paketle girişi bağlar, yerel TekSifre kaydını json ile yapar ve kendi kendine testi çalıştırır.",
+      "version": "0.1.0"
+    }
+  ]
+}

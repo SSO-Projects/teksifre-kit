@@ -1,0 +1,39 @@
+name: Yeni rol
+description: TekSifre'de kuruma özgü yeni bir rol isteyin.
+title: "[Rol] <RolKodu>"
+labels: ["rol"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Önce kurallardaki rol listesine bakın; benzer bir rol varsa onu kullanın.
+        Rol **kurumsal bir görev ya da grup** olmalı (birden çok uygulamada anlamlı). "Bu başvurunun hakemi" gibi
+        kayda özgü yetkiler uygulamanın içinde kalır.
+  - type: input
+    id: kod
+    attributes:
+      label: Rol kodu
+      description: "Büyük harfle başlar, Türkçe karakter yok: ^[A-Z][A-Za-z0-9]{2,49}$"
+      placeholder: SdsYoneticisi
+    validations:
+      required: true
+  - type: input
+    id: ad
+    attributes:
+      label: Görünen ad
+      placeholder: SDS Yöneticisi
+    validations:
+      required: true
+  - type: input
+    id: otomasyon
+    attributes:
+      label: Hangi otomasyon(lar) kullanacak?
+    validations:
+      required: true
+  - type: textarea
+    id: gerekce
+    attributes:
+      label: Gerekçe
+      description: Bu rol kimlerde olacak, neden uygulama içi atama yetmiyor?
+    validations:
+      required: true

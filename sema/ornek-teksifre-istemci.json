@@ -1,0 +1,40 @@
+{
+  "$schema": "https://raw.githubusercontent.com/SSO-Projects/teksifre-kit/main/sema/teksifre-istemci.schema.json",
+  "istemci": {
+    "clientId": "selcuk-sds",
+    "ad": "Selçuk SDS",
+    "aciklama": "Sınav değerlendirme ve not hesaplama sistemi.",
+    "ikon": "clipboard-check",
+    "tur": "gizli",
+    "sir": "yerel-gelistirme-sirri-selcuk-sds-0001",
+    "anaSayfa": "http://localhost:5211",
+    "girisDonusAdresleri": ["http://localhost:5211/signin-oidc"],
+    "cikisDonusAdresleri": ["http://localhost:5211/signout-callback-oidc"],
+    "backchannelAdresi": "http://localhost:5210/api/auth/backchannel-logout",
+    "corsKaynaklari": [],
+    "kapsamlar": "openid profile email roles kurum",
+    "izinliRoller": ["AkademikPersonel", "SdsYoneticisi"]
+  },
+  "yeniRoller": [
+    { "kod": "SdsYoneticisi", "ad": "SDS Yöneticisi", "aciklama": "SDS sistem ayarları ve tüm derslere erişim." }
+  ],
+  "demoKullanicilar": [
+    {
+      "kullaniciAdi": "sdsyonetici",
+      "ad": "Selin",
+      "soyad": "Demir",
+      "unvan": "Doç. Dr.",
+      "tur": "AkademikPersonel",
+      "roller": ["AkademikPersonel", "SdsYoneticisi"],
+      "bolum": "BM",
+      "personelNo": "A-2001"
+    }
+  ],
+  "test": {
+    "girisAdresi": "http://localhost:5211/api/auth/login?returnUrl=%2Fapi%2Fauth%2Fme",
+    "oturumAdresi": "http://localhost:5211/api/auth/me",
+    "cikis": { "adres": "http://localhost:5211/api/auth/logout", "yontem": "POST" },
+    "kullanici": "akademik1",
+    "izinsizKullanici": "231101001"
+  }
+}

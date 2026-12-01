@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "teksifre-istemci.json",
+  "description": "Bir uygulamanın YEREL (geliştirme) TekSifre'ye otomatik kaydı ve kendi kendine test ayarları. Canlı TekSifre bu dosyayı okumaz; canlı kayıt başvuru formuyla yapılır.",
+  "type": "object",
+  "required": ["istemci"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "istemci": {
+      "type": "object",
+      "required": ["clientId", "ad", "tur", "girisDonusAdresleri"],
+      "additionalProperties": false,
+      "properties": {
+        "clientId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$", "description": "Küçük harf, rakam ve tire. Ör. selcuk-sds" },
+        "ad": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Portaldaki 'Uygulamalarım' kartında görünen ad." },
+        "aciklama": { "type": "string", "maxLength": 500 },
+        "ikon": { "type": "string", "description": "Bootstrap Icons adı, 'bi-' öneki olmadan. Ör. clipboard-check" },
+        "tur": { "enum": ["gizli", "acik"], "description": "gizli: kendi sunucusu olan uygulama (client_secret). acik: yalnızca tarayıcıda çalışan uygulama (sırsız, PKCE)." },
+        "sir": { "type": "string", "minLength": 24, "description": "Yalnızca 'gizli' türde ve yalnızca YEREL geliştirme için. Canlı sır bu dosyaya yazılmaz." },
+        "anaSayfa": { "type": "string", "format": "uri", "description": "Portal kartının açtığı adres." },
+        "girisDonusAdresleri": { "type": "array", "minItems": 1, "items": { "type": "string", "format": "uri" }, "description": "redirect_uri değerleri (birebir karşılaştırılır)." },
+        "cikisDonusAdresleri": { "type": "array", "items": { "type": "string", "format": "uri" }, "description": "post_logout_redirect_uri değerleri." },
+        "backchannelAdresi": { "type": ["string", "null"], "format": "uri", "description": "TekSifre sunucusunun logout_token POST edeceği adres." },
+        "corsKaynaklari": { "type": "array", "items": { "type": "string" }, "description": "Yalnızca 'acik' türde: tarayıcıdan token ucuna istek atacak origin'ler (ör. http://localhost:5173)." },
+        "kapsamlar": { "type": "string", "default": "openid profile email roles kurum" },
+        "izinliRoller": { "type": "array", "items": { "type": "string" }, "description": "Uygulamaya girebilecek TekSifre rolleri. Boş dizi: herkese açık." }
+      }
+    },
+    "yeniRoller": {
+      "type": "array",
+      "description": "Yerel TekSifre'de yoksa oluşturulacak kuruma özgü roller. Canlıda rol, rol başvurusuyla açılır.",
+      "items": {
+        "type": "object",
+        "required": ["kod", "ad"],
+        "additionalProperties": false,
+        "properties": {
+          "kod": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]{2,49}$" },
+          "ad": { "type": "string", "maxLength": 100 },
+          "aciklama": { "type": "string", "maxLength": 300 }
+        }
+      }
+    },
+    "demoKullanicilar": {
+      "type": "array",
+      "description": "Yerel TekSifre'de yoksa oluşturulacak deneme kullanıcıları. Parola demo kullanıcılarınki ile aynıdır.",
+      "items": {
+        "type": "object",
+        "required": ["kullaniciAdi", "ad", "soyad", "tur", "roller"],
+        "additionalProperties": false,
+        "properties": {
+          "kullaniciAdi": { "type": "string", "pattern": "^[a-z0-9._-]{3,50}$" },
+          "ad": { "type": "string" },
+          "soyad": { "type": "string" },
+          "unvan": { "type": "string" },
+          "eposta": { "type": "string" },
+          "tur": { "enum": ["Ogrenci", "AkademikPersonel", "IdariPersonel"] },
+          "roller": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "bolum": { "type": "string", "description": "Bölüm KODU (ör. BM). Token'da bölümün adı gelir." },
+          "personelNo": { "type": "string" },
+          "ogrenciNo": { "type": "string" }
+        }
+      }
+    },
+    "test": {
+      "type": "object",
+      "description": "Kendi kendine test aracının (teksifre-dogrula) ayarları.",
+      "required": ["girisAdresi", "oturumAdresi"],
+      "additionalProperties": false,
+      "properties": {
+        "girisAdresi": { "type": "string", "format": "uri", "description": "Tarayıcının açtığında TekSifre girişini başlatan uygulama adresi." },
+        "oturumAdresi": { "type": "string", "format": "uri", "description": "Oturum varsa 200, yoksa 401/302 dönen uygulama adresi (ör. /api/auth/me)." },
+        "cikis": {
+          "type": "object",
+          "required": ["adres"],
+          "additionalProperties": false,
+          "properties": {
+            "adres": { "type": "string", "format": "uri" },
+            "yontem": { "enum": ["GET", "POST"], "default": "POST" }
+          }
+        },
+        "kullanici": { "type": "string", "description": "Uygulamaya girebilen bir demo kullanıcı." },
+        "izinsizKullanici": { "type": ["string", "null"], "description": "Uygulamaya giremeyen bir demo kullanıcı (403 beklenir)." }
+      }
+    }
+  }
+}

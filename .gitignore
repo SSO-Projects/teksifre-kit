@@ -1,0 +1,10 @@
+bin/
+obj/
+node_modules/
+cikti/
+.gecici/
+TestResults/
+*.user
+.vs/
+.vscode/
+.gecici-denetim/

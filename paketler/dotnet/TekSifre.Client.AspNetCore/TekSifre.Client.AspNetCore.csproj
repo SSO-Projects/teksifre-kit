@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>TekSifre.Client.AspNetCore</RootNamespace>
+
+    <!-- NuGet paketi: dotnet pack -c Release -o ../../paketler -->
+    <PackageId>TekSifre.Client.AspNetCore</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>SSO-Projects</Authors>
+    <Copyright>Telif Hakkı (c) 2026 SSO-Projects. Tüm hakları saklıdır.</Copyright>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <Description>ASP.NET Core uygulamalarını TekSifre tek oturum açma (SSO) sistemine bağlar: OpenID Connect girişi (Authorization Code + PKCE), rol eşleme, çıkış ve back-channel logout.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="8.0.22" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\LICENSE" Pack="true" PackagePath="\" />
+    <InternalsVisibleTo Include="TekSifre.Client.AspNetCore.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,75 @@
+name: Canlı kayıt
+description: Uygulamanızı canlı TekSifre'ye kaydettirin (yerel test geçtikten sonra).
+title: "[Kayıt] <otomasyon adı>"
+labels: ["kayit"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bu formu **yerel test aracı (teksifre-dogrula) bütün denetimleri geçtikten sonra** doldurun.
+        İstemci sırrını buraya **yazmayın**; canlı sırrı yönetici üretip size ayrıca iletir.
+  - type: input
+    id: otomasyon
+    attributes:
+      label: Otomasyon adı
+      placeholder: Selçuk SDS
+    validations:
+      required: true
+  - type: input
+    id: client_id
+    attributes:
+      label: client_id
+      description: Kurallardaki tablodan. Listede yoksa önerdiğiniz ad.
+      placeholder: selcuk-sds
+    validations:
+      required: true
+  - type: textarea
+    id: grup
+    attributes:
+      label: Grup üyeleri ve GitHub kullanıcı adları
+    validations:
+      required: true
+  - type: dropdown
+    id: tur
+    attributes:
+      label: İstemci türü
+      options:
+        - Gizli (kendi sunucusu var)
+        - Açık (yalnızca tarayıcıda çalışır)
+    validations:
+      required: true
+  - type: textarea
+    id: adresler
+    attributes:
+      label: Canlı adresler (HTTPS)
+      value: |
+        Ana sayfa:
+        Giriş dönüş (redirect_uri):
+        Çıkış dönüş (post_logout_redirect_uri):
+        Back-channel logout:
+    validations:
+      required: true
+  - type: input
+    id: roller
+    attributes:
+      label: Uygulamaya girebilecek TekSifre rolleri
+      placeholder: AkademikPersonel, SdsYoneticisi
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Yerel test sonucu
+      description: teksifre-dogrula çıktısının son birkaç satırı.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: rapor
+    attributes:
+      label: Entegrasyon raporu bağlantısı
+      description: Projenizdeki docs/teksifre-entegrasyonu.md
+  - type: textarea
+    id: notlar
+    attributes:
+      label: Notlar

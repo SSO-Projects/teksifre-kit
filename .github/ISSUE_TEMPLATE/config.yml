@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Kurallar (portlar, roller, adlandırma)
+    url: https://github.com/SSO-Projects/teksifre-kit/blob/main/plugins/teksifre/skills/teksifre-entegrasyon/referans/kurallar.md
+    about: Başvurmadan önce okuyun.
