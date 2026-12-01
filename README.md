@@ -30,7 +30,7 @@ mkdir -p .agents/skills && curl -L -o teksifre-skill.zip https://github.com/SSO-
 
 ```powershell
 # Windows PowerShell
-New-Item -ItemType Directory -Force .agents\skills | Out-Null; Invoke-WebRequest https://github.com/SSO-Projects/teksifre-kit/releases/latest/download/teksifre-skill.zip -OutFile teksifre-skill.zip; Expand-Archive teksifre-skill.zip .agents\skills -Force; Remove-Item teksifre-skill.zip
+New-Item -ItemType Directory -Force .agents\skills | Out-Null; Invoke-WebRequest https://github.com/SSO-Projects/teksifre-kit/releases/latest/download/teksifre-skill.zip -OutFile teksifre-skill.zip -UseBasicParsing; Expand-Archive teksifre-skill.zip .agents\skills -Force; Remove-Item teksifre-skill.zip
 ```
 
 Sonuç: `.agents/skills/teksifre-entegrasyon/SKILL.md`. Codex'i yeniden açın; `/skills` listesinde görünür,
