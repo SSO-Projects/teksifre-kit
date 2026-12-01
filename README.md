@@ -11,23 +11,41 @@ izinli olduğu bütün otomasyonlara parolasız geçer, çıkınca hepsinden ç�
 `TekSifre-yerel-*.zip` dosyasını indirin, açın, `baslat.cmd` (Windows) ya da `./baslat.sh` (macOS/Linux) çalıştırın.
 TekSifre http://localhost:5000 adresinde demo kullanıcılarla açılır (parola `Demo2026!Sifre`). .NET kurulumu gerekmez.
 
-**2. Claude Code'a kiti tanıtın** (projenizin klasöründe, bir kez):
+**2. Skill'i yapay zekâ aracınıza tanıtın** (bir kez):
+
+*Claude Code* — projenizin klasöründe:
 
 ```
 /plugin marketplace add SSO-Projects/teksifre-kit
 /plugin install teksifre@teksifre
 ```
 
+*Codex* — [Releases](https://github.com/SSO-Projects/teksifre-kit/releases/latest) sayfasından `teksifre-skill.zip`
+dosyasını indirip projenizin kökündeki `.agents/skills/` klasörüne açın:
+
+```bash
+# macOS / Linux / Git Bash
+mkdir -p .agents/skills && curl -L -o teksifre-skill.zip https://github.com/SSO-Projects/teksifre-kit/releases/latest/download/teksifre-skill.zip && unzip -o teksifre-skill.zip -d .agents/skills && rm teksifre-skill.zip
+```
+
+```powershell
+# Windows PowerShell
+New-Item -ItemType Directory -Force .agents\skills | Out-Null; Invoke-WebRequest https://github.com/SSO-Projects/teksifre-kit/releases/latest/download/teksifre-skill.zip -OutFile teksifre-skill.zip; Expand-Archive teksifre-skill.zip .agents\skills -Force; Remove-Item teksifre-skill.zip
+```
+
+Sonuç: `.agents/skills/teksifre-entegrasyon/SKILL.md`. Codex'i yeniden açın; `/skills` listesinde görünür,
+`$teksifre-entegrasyon` ile de çağrılabilir. (Bütün projelerinizde kullanmak için `~/.agents/skills/` altına açın.)
+
+*Başka bir araç* ya da araçsız: aynı adımlar [skill dosyasında](plugins/teksifre/skills/teksifre-entegrasyon/SKILL.md)
+düz bir kılavuz olarak duruyor.
+
 **3. İsteyin:**
 
 > Projemizi TekSifre'ye bağla.
 
-Claude projenizi inceler, `docs/teksifre-entegrasyonu.md` raporunu yazar, size birkaç karar sorar, ardından ayrı bir
-dalda girişi bağlar, `teksifre-istemci.json` dosyasını oluşturur ve test aracını çalıştırır. Proje yeni başlıyorsa
+Yapay zekâ projenizi inceler, `docs/teksifre-entegrasyonu.md` raporunu yazar, size birkaç karar sorar, ardından ayrı
+bir dalda girişi bağlar, `teksifre-istemci.json` dosyasını oluşturur ve test aracını çalıştırır. Proje yeni başlıyorsa
 "Projemizi baştan TekSifre'ye göre kur" deyin.
-
-Claude Code kullanmıyorsanız aynı adımlar
-[skill dosyasında](plugins/teksifre/skills/teksifre-entegrasyon/SKILL.md) düz bir kılavuz olarak duruyor.
 
 ## Bitti mi?
 
@@ -42,7 +60,7 @@ Bütün denetimler geçtiyse **Issues → New issue → Canlı kayıt** formunu 
 
 | Klasör | İçerik |
 |---|---|
-| [plugins/teksifre](plugins/teksifre/skills/teksifre-entegrasyon/SKILL.md) | Claude Code skill'i ve başvuru dosyaları |
+| [plugins/teksifre](plugins/teksifre/skills/teksifre-entegrasyon/SKILL.md) | Skill ve başvuru dosyaları (Claude Code eklentisi; Codex için `teksifre-skill.zip`) |
 | [kurallar](plugins/teksifre/skills/teksifre-entegrasyon/referans/kurallar.md) | Ortak kurallar: portlar, roller, adlandırma, "bitti" tanımı |
 | [paketler/dotnet](paketler/dotnet/TekSifre.Client.AspNetCore/README.md) | ASP.NET Core paketi |
 | [paketler/node](paketler/node/teksifre-client/README.md) | Node.js / Next.js / NestJS paketi |

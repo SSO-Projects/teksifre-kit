@@ -11,6 +11,10 @@ girer, izinli olduğu bütün uygulamalara parolasız geçer; çıkınca hepsind
 Kitin kaynağı: https://github.com/SSO-Projects/teksifre-kit. Ortak kurallar bu skill içindeki `referans/kurallar.md` dosyasındadır;
 test aracı ve paketler kitin Releases sayfasından indirilir.
 
+Bu dosyada geçen `referans/...` yolları, bu `SKILL.md` dosyasıyla **aynı klasördeki** `referans/` klasörünü gösterir
+(Claude Code eklentisi, Codex `.agents/skills/teksifre-entegrasyon/` ya da elle kopyalanmış klasör — hepsinde aynı).
+Bu skill belirli bir yapay zekâ aracına bağlı değildir.
+
 ## Değişmez kurallar
 
 - **Önce rapor, sonra kod.** Rapor yazılıp kullanıcı açık kararları vermeden projede kod değiştirme.
@@ -48,7 +52,7 @@ Yolu seç ve kullanıcıya söyle:
 ## 2. Uyumluluk raporu
 
 `referans/rapor-sablonu.md` biçiminde `docs/teksifre-entegrasyonu.md` yaz (dosya:satır referanslarıyla). Sonra
-**açık kararları** kullanıcıya sor (soru aracı varsa onunla, yoksa numaralı liste). Tipik kararlar:
+**açık kararları** kullanıcıya sor (aracında soru sorma özelliği varsa onunla, yoksa numaralı liste halinde) ve cevabı bekle. Tipik kararlar:
 
 - Uygulamaya hangi TekSifre rolleri girebilir? (`izinliRoller`)
 - Uygulama yöneticisi TekSifre rolüyle mi (önerilen: `<Kısaltma>Yoneticisi`) yoksa uygulama içinden mi atanır?

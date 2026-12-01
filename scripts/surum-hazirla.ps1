@@ -1,7 +1,7 @@
 ﻿# Bir kit sürümünün dosyalarını cikti/ klasörüne hazırlar (yayınlamaz).
 #   .\scripts\surum-hazirla.ps1 -TekSifreYolu ..\sso [-Rid win-x64,linux-x64,osx-arm64] [-TestleriAtla]
 # Çıktılar (GitHub Release'e elle ya da gh release create ile yüklenir):
-#   TekSifre.Client.AspNetCore.<sürüm>.nupkg, teksifre-client-<sürüm>.tgz, teksifre-dogrula.mjs,
+#   TekSifre.Client.AspNetCore.<sürüm>.nupkg, teksifre-client-<sürüm>.tgz, teksifre-dogrula.mjs, teksifre-skill.zip,
 #   TekSifre-yerel-<rid>.zip (her platform için, .NET kurulumu gerektirmez)
 param(
     [Parameter(Mandatory = $true)][string]$TekSifreYolu,
@@ -40,6 +40,8 @@ Get-ChildItem -Path (Join-Path $kit 'paketler/dotnet'), (Join-Path $TekSifreYolu
 Invoke-Adim '.NET paketi (nupkg)' { dotnet pack (Join-Path $kit 'paketler/dotnet/TekSifre.Client.AspNetCore') -c Release -o $cikti -v q -p:ContinuousIntegrationBuild=true -p:DebugType=none }
 Invoke-Adim 'Node paketi (tgz)' { Push-Location (Join-Path $kit 'paketler/node/teksifre-client'); try { npm pack --pack-destination $cikti } finally { Pop-Location } }
 Copy-Item (Join-Path $kit 'arac/teksifre-dogrula.mjs') $cikti
+# Codex ve diğer araçlar için skill klasörü: .agents/skills/ altına açılınca teksifre-entegrasyon/SKILL.md oluşur.
+Invoke-Adim 'Skill zip' { tar.exe -a -c -f (Join-Path $cikti 'teksifre-skill.zip') -C (Join-Path $kit 'plugins/teksifre/skills') teksifre-entegrasyon }
 
 $baslatCmd = @'
 @echo off
