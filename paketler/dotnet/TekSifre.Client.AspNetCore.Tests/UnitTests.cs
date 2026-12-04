@@ -148,6 +148,28 @@ public sealed class HelperTests
         Assert.Empty(RoleMapper.Map(new[] { "Ogrenci" }, map));
     }
 
+    [Fact]
+    public void TekSifre_rolleri_role_claiminden_ayrilir()
+    {
+        var identity = new ClaimsIdentity(
+            new[] { new Claim("sub", "u1"), new Claim("role", "AkademikPersonel"), new Claim("role", "BolumBaskani"), new Claim("role", "BolumBaskani") },
+            "test", "name", "role");
+
+        Assert.Equal(new[] { "AkademikPersonel", "BolumBaskani" }, RoleClaims.MoveToTekSifreRoles(identity));
+        Assert.Empty(identity.FindAll("role"));
+        Assert.Equal(new[] { "AkademikPersonel", "BolumBaskani" }, identity.FindAll("teksifre_role").Select(c => c.Value));
+    }
+
+    [Theory]
+    [InlineData("yetki_yok", "yetki_yok")]
+    [InlineData("Yetki Yok", "reddedildi")]
+    [InlineData("a&b=c", "reddedildi")]
+    [InlineData("", "reddedildi")]
+    public void Ret_kodu_dar_tutulur(string input, string expected)
+    {
+        Assert.Equal(expected, RejectCodes.Normalize(input));
+    }
+
     [Theory]
     [InlineData("/dersler?id=3", "/dersler?id=3")]
     [InlineData("//kotu.site", "/")]
@@ -166,8 +188,8 @@ public sealed class HelperTests
             new[]
             {
                 new Claim("sub", "u1"), new Claim("name", "Hakan Arslan"), new Claim("title", "Prof. Dr."),
-                new Claim("role", "AkademikPersonel"), new Claim("role", "BolumBaskani"),
-                new Claim("role", "Admin"), new Claim("app_role", "Admin"),
+                new Claim("teksifre_role", "AkademikPersonel"), new Claim("teksifre_role", "BolumBaskani"),
+                new Claim("role", "Admin"),
                 new Claim("department", "Bilgisayar Mühendisliği"),
             },
             "test", "name", "role"));
@@ -177,6 +199,7 @@ public sealed class HelperTests
         Assert.Equal(new[] { "AkademikPersonel", "BolumBaskani" }, user.Roles);
         Assert.Equal(new[] { "Admin" }, user.AppRoles);
         Assert.True(principal.IsInRole("Admin"));
+        Assert.False(principal.IsInRole("BolumBaskani"));
         Assert.Equal("Bilgisayar Mühendisliği", user.Department);
     }
 }

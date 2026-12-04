@@ -37,8 +37,13 @@ Ne işe yarar, kimler kullanır (öğrenci / akademik / idari / kurum dışı), 
 Kısa şema: tarayıcı → uygulama → TekSifre, back-channel yönü.
 
 ## 5. Rol eşlemesi
-| TekSifre rolü | Uygulama rolü |
-|---|---|
+Her uygulama rolü için kaynağı yaz (kural: `kurallar.md` §2).
+| Uygulama rolü | Kaynak | Nasıl belirlenir |
+|---|---|---|
+| ... | TekSifre (tür / `BolumBaskani` / yönetici rolü) ya da Uygulama (panelden atanır) | ... |
+
+Ayrıca: rol atama ekranı var mı, rol her istekte doğrulanıyor mu, "yetkiniz yok" sayfası var mı,
+uygulama rol adlarından TekSifre rolüyle aynı olan var mı.
 
 ## 6. Yapılacaklar
 > Ortak paket: <TekSifre.Client.AspNetCore | @teksifre/client>

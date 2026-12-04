@@ -23,7 +23,10 @@ public sealed class TekSifreClientOptions
     /// <summary>Uygulamanın oturum çerezinin adı. Boşsa <c>{ClientId}.Oturum</c>.</summary>
     public string? CookieName { get; set; }
 
-    /// <summary>Yerel oturumun mutlak ömrü. TekSifre oturumuyla aynı: 8 saat.</summary>
+    /// <summary>
+    /// Yerel oturumun mutlak ömrü. TekSifre oturumuyla aynı: 8 saat. Identity modunda TekSifre ile açılan oturumlar
+    /// için üst sınırdır; uygulamanın kendi çerez süresi (ör. 30 dk, her istekte uzayan) ayrıca geçerlidir.
+    /// </summary>
     public TimeSpan SessionLifetime { get; set; } = TimeSpan.FromHours(8);
 
     /// <summary>
@@ -62,13 +65,16 @@ public sealed class TekSifreClientOptions
     /// <summary>
     /// Uygulama rolü → bu rolü veren TekSifre rolleri. Kullanıcı listedeki rollerden HERHANGİ birine sahipse
     /// uygulama rolünü alır. Ör. <c>"Instructor": ["AkademikPersonel"]</c>, <c>"Admin": ["SdsYoneticisi"]</c>.
-    /// Uygulama rolleri <c>role</c> claim'i olarak da eklenir: <c>[Authorize(Roles = "Admin")]</c> çalışır.
+    /// Uygulama rolleri <c>role</c> claim'i olarak eklenir: <c>[Authorize(Roles = "Admin")]</c> çalışır.
+    /// TekSifre rollerinin kendisi yetki denetimlerinde görünmez (bkz. <see cref="TekSifreClaims.TekSifreRole"/>).
+    /// Identity modunda (<c>AddTekSifreIdentity</c>) kullanılmaz: roller uygulamanın kendi tablosundan gelir.
     /// </summary>
     public Dictionary<string, string[]> RoleMap { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Giriş tamamlanırken (çerez yazılmadan hemen önce) çağrılır. Yerel kullanıcıyı <c>sub</c> ile bulup
-    /// oluşturmak (JIT), yerel kimliği claim olarak eklemek veya girişi reddetmek için kullanılır.
+    /// oluşturmak (JIT), yerel kimliği claim olarak eklemek, uygulama rolü vermek veya girişi reddetmek için kullanılır.
+    /// Identity modunda kullanılmaz; yerine <c>AddTekSifreIdentity</c>'ye verilen işlev çalışır.
     /// </summary>
     public Func<TekSifreSignInContext, Task>? OnSignedIn { get; set; }
 

@@ -60,7 +60,7 @@ public sealed class PipelineTests : IAsyncLifetime
         _app.MapGet("/test/giris", async (HttpContext context, string sid) =>
         {
             var identity = new ClaimsIdentity(
-                new[] { new Claim("sub", "kullanici-1"), new Claim("sid", sid), new Claim("name", "Test"), new Claim("role", "AkademikPersonel") },
+                new[] { new Claim("sub", "kullanici-1"), new Claim("sid", sid), new Claim("name", "Test"), new Claim("teksifre_role", "AkademikPersonel") },
                 TekSifreDefaults.CookieScheme, "name", "role");
             var properties = new AuthenticationProperties();
             properties.Items[TekSifreDefaults.LoginTimeKey] = _time.GetUtcNow().ToString("o", CultureInfo.InvariantCulture);
@@ -141,6 +141,33 @@ public sealed class PipelineTests : IAsyncLifetime
         using var json = JsonDocument.Parse(await me.Content.ReadAsStringAsync());
         Assert.Equal("kullanici-1", json.RootElement.GetProperty("subject").GetString());
         Assert.Equal("AkademikPersonel", json.RootElement.GetProperty("roles")[0].GetString());
+    }
+
+    [Fact]
+    public async Task Giris_tamamlanirken_TekSifre_rolleri_ayrilir_ve_yalnizca_uygulama_rolleri_yetki_verir()
+    {
+        // TekSifre'den dönen kimlik: uygulamada "BolumBaskani" adında bir rol olsa bile TekSifre'deki aynı adlı rol onu vermez.
+        var identity = new ClaimsIdentity(
+            new[] { new Claim("sub", "u1"), new Claim("role", "AkademikPersonel"), new Claim("role", "BolumBaskani"), new Claim("role", "SdsYoneticisi") },
+            TekSifreDefaults.OidcScheme, "name", "role");
+        var principal = new ClaimsPrincipal(identity);
+
+        using var scope = _app.Services.CreateScope();
+        var httpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var oidc = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<OpenIdConnectOptions>>().Get(TekSifreDefaults.OidcScheme);
+        var scheme = new AuthenticationScheme(TekSifreDefaults.OidcScheme, null, typeof(OpenIdConnectHandler));
+        var context = new TicketReceivedContext(httpContext, scheme, oidc, new AuthenticationTicket(principal, new AuthenticationProperties(), scheme.Name));
+
+        await oidc.Events.TicketReceived(context);
+
+        Assert.False(principal.IsInRole("BolumBaskani"));
+        Assert.False(principal.IsInRole("AkademikPersonel"));
+        Assert.True(principal.IsInRole("Instructor"));
+        Assert.True(principal.IsInRole("Admin"));
+
+        var user = principal.GetTekSifreUser()!;
+        Assert.Equal(new[] { "AkademikPersonel", "BolumBaskani", "SdsYoneticisi" }, user.Roles);
+        Assert.Equal(new[] { "Admin", "Instructor" }, user.AppRoles);
     }
 
     [Fact]

@@ -73,7 +73,7 @@ Bütün denetimler geçtiyse **Issues → New issue → Canlı kayıt** formunu 
 # Sürüm dosyalarını hazırla (testler + paketler + her platform için yerel TekSifre)
 .\scripts\surum-hazirla.ps1 -TekSifreYolu ..\sso
 # Yayınla
-gh release create v0.1.0 cikti/* --title "v0.1.0" --notes "..."
+gh release create v0.2.0 cikti/* --title "v0.2.0" --notes "..."
 ```
 
 Paket README'si değişince `node scripts/referanslari-esitle.mjs` çalıştırın (skill'deki kopyaları günceller).

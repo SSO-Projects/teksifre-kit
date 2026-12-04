@@ -11,7 +11,7 @@
       "name": "teksifre",
       "source": "./plugins/teksifre",
       "description": "Projeyi inceleyip TekSifre uyumluluk raporu çıkarır, ortak paketle girişi bağlar, yerel TekSifre kaydını json ile yapar ve kendi kendine testi çalıştırır.",
-      "version": "0.1.1"
+      "version": "0.2.0"
     }
   ]
 }

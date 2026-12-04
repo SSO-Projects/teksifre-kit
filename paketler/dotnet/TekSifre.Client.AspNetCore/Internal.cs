@@ -97,6 +97,38 @@ internal static class RoleMapper
     }
 }
 
+internal static class RoleClaims
+{
+    /// <summary>
+    /// TekSifre'den gelen <c>role</c> claim'lerini <c>teksifre_role</c> adına taşır ve değerlerini döndürür.
+    /// </summary>
+    public static string[] MoveToTekSifreRoles(ClaimsIdentity identity)
+    {
+        var incoming = identity.FindAll(TekSifreClaims.Role).ToArray();
+        foreach (var claim in incoming)
+        {
+            identity.RemoveClaim(claim);
+            if (!identity.HasClaim(TekSifreClaims.TekSifreRole, claim.Value))
+            {
+                identity.AddClaim(new Claim(TekSifreClaims.TekSifreRole, claim.Value, claim.ValueType, claim.Issuer));
+            }
+        }
+
+        return incoming.Select(c => c.Value).Distinct(StringComparer.Ordinal).ToArray();
+    }
+}
+
+internal static class RejectCodes
+{
+    public const string Default = "reddedildi";
+
+    /// <summary>Kod adres çubuğuna yazıldığı için dar tutulur: a-z, 0-9, alt çizgi; en çok 40 karakter.</summary>
+    public static string Normalize(string? code) =>
+        !string.IsNullOrEmpty(code) && code.Length <= 40 && code.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_')
+            ? code
+            : Default;
+}
+
 internal static class LocalUrl
 {
     /// <summary>Açık yönlendirmeyi önler: yalnızca bu sitedeki yollar ("/..." ama "//" veya "/\" değil).</summary>

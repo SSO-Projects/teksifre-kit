@@ -20,8 +20,11 @@ public static class TekSifreClaims
     public const string PersonnelNo = "personnel_no";
     public const string Department = "department";
 
-    /// <summary><see cref="TekSifreClientOptions.RoleMap"/> ile türetilen uygulama rolleri (ayrıca <c>role</c> olarak da eklenir).</summary>
-    public const string AppRole = "app_role";
+    /// <summary>
+    /// Oturum çerezinde TekSifre rollerinin taşındığı claim. Giriş tamamlanırken TekSifre'nin gönderdiği <c>role</c>
+    /// değerleri bu ada taşınır; çerezdeki <c>role</c> claim'i yalnızca uygulamanın verdiği rolleri taşır.
+    /// </summary>
+    public const string TekSifreRole = "teksifre_role";
 }
 
 /// <summary>TekSifre'nin yerleşik rolleri. Kuruma özgü roller (ör. <c>BolumBaskani</c>) panelden eklenir.</summary>
@@ -34,8 +37,8 @@ public static class TekSifreRoles
 }
 
 /// <summary>Oturum açmış kullanıcının TekSifre bilgileri.</summary>
-/// <param name="Roles">TekSifre rolleri (birden fazla olabilir).</param>
-/// <param name="AppRoles"><see cref="TekSifreClientOptions.RoleMap"/> ile türetilen uygulama rolleri.</param>
+/// <param name="Roles">TekSifre rolleri (birden fazla olabilir). Yetki denetimlerinde (<c>IsInRole</c>) görünmezler.</param>
+/// <param name="AppRoles">Uygulama rolleri: <see cref="TekSifreClientOptions.RoleMap"/> ile türetilenler ve uygulamanın girişte eklediği roller.</param>
 /// <param name="Title">Unvan (ör. "Prof. Dr."). Rol değildir, yetki için kullanılmaz.</param>
 /// <param name="Department">Bölümün ADI (ör. "Bilgisayar Mühendisliği"), kodu değil.</param>
 public sealed record TekSifreUser(
@@ -69,10 +72,8 @@ public sealed record TekSifreUser(
             return null;
         }
 
-        var appRoles = Values(principal, TekSifreClaims.AppRole);
-
-        // "role" claim'leri TekSifre rolleri + uygulama rolleridir; uygulama rolleri ayrı listelendiği için çıkarılır.
-        var roles = Values(principal, TekSifreClaims.Role).Where(r => !appRoles.Contains(r, StringComparer.Ordinal)).ToArray();
+        var roles = Values(principal, TekSifreClaims.TekSifreRole);
+        var appRoles = Values(principal, TekSifreClaims.Role);
 
         return new TekSifreUser(
             sub,

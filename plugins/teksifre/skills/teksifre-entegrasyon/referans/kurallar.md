@@ -10,26 +10,81 @@ kendi projenizde değil, bu dosyada (issue açarak) değiştirilir.
 | `client_id` | küçük harf, rakam, tire; otomasyonun kısa adı | `selcuk-sds`, `etik-kurul` |
 | Kuruma özgü rol kodu | `^[A-Z][A-Za-z0-9]{2,49}$`, Türkçe karakter yok | `SdsYoneticisi` |
 | Uygulama yöneticisi rolü | `<Kısaltma>Yoneticisi` | `IskurYoneticisi` |
-| Kurumsal görev rolü | görevin adı | `BolumBaskani`, `EtikKurulUyesi` |
+| Kurum görevi rolü | görevin adı | `BolumBaskani` |
 
 ## 2. Roller
 
-TekSifre rolü **kurumsal bir görev ya da gruptur** ve birden çok uygulamada anlam taşır. "Bu başvuruya atanmış hakem",
-"bu dersin hocası" gibi kayda özgü yetkiler **uygulamanın içinde** kalır.
+**İlke (karar: 04.12.2026):** TekSifre kişinin **kim olduğunu** söyler; uygulama o kişinin **ne yapabileceğine** kendisi
+karar verir.
 
-| Rol | Durum | Kimde |
+### 2.1 TekSifre'de duran roller
+
+TekSifre'de yalnızca şu üç tür rol bulunur:
+
+| Tür | Roller | Kim verir |
 |---|---|---|
-| `Ogrenci`, `AkademikPersonel`, `IdariPersonel`, `SistemYoneticisi` | Yerleşik | Herkes, türüne göre |
-| `BolumBaskani` | Açık | Bölüm başkanları |
-| `SdsYoneticisi` | Önerildi | SDS sistem ayarları |
-| `IskurYoneticisi` | Önerildi | İŞKUR programı yönetimi |
-| `EtikKurulUyesi`, `EtikKurulYoneticisi` | Önerildi | Etik kurul |
-| `CapYdpKoordinatoru` | Önerildi | ÇAP/YDP koordinatörü |
+| Kullanıcı türü | `Ogrenci`, `AkademikPersonel`, `IdariPersonel` | Yerleşik; herkes türüne göre alır |
+| Kurum görevi | `BolumBaskani` (hangi bölüm olduğu `department` bilgisinden okunur) | TekSifre yöneticisi |
+| Uygulama yöneticisi | Otomasyon başına **tek** rol: `<Kısaltma>Yoneticisi` | TekSifre yöneticisi |
 
-- `SistemYoneticisi` TekSifre'nin yöneticisidir; uygulamalarda yönetici yetkisi **almaz**.
-- Yeni rol gerekiyorsa yerelde `teksifre-istemci.json` içindeki `yeniRoller` ile deneyin, canlı için
-  **Yeni rol** başvurusu açın. Listede benzeri varsa onu kullanın.
+- **Kurum görevi** ölçütü: bilgi bütün otomasyonlar için aynı olmalı ve en az iki otomasyon ona ihtiyaç duymalı.
+  Yalnızca tek bir otomasyonun bildiği görev (komisyon üyeliği, kurul üyeliği, danışmanlık, evrak kayıt ...) kurum görevi değildir.
+- **Uygulama yöneticisi** rolü, o otomasyonun ilk yöneticisini belirlemek içindir. Diğer bütün rolleri bu kişi
+  uygulamanın kendi panelinden verir.
+- `SistemYoneticisi` TekSifre'nin kendi yöneticisidir; uygulamalarda **hiçbir yetki vermez** ve hiçbir uygulamanın
+  izinli roller listesine yazılmaz.
 - Unvan (Prof. Dr., Doç. Dr. ...) rol değildir; `title` bilgisiyle gelir.
+
+| Rol | Durum | Karşılığı |
+|---|---|---|
+| `Ogrenci`, `AkademikPersonel`, `IdariPersonel`, `SistemYoneticisi` | Yerleşik | — |
+| `BolumBaskani` | Açık | Bölüm başkanları (kurum görevi) |
+| `SdsYoneticisi` | Önerildi | SDS yöneticisi |
+| `IskurYoneticisi` | Önerildi | İŞKUR yöneticisi (fakülte sekreterliği) |
+| `EtikKurulYoneticisi` | Önerildi | Etik Kurul yöneticisi |
+| `CapYdpKoordinatoru` | Önerildi | ÇAP/YDP yöneticisi. Bu otomasyonda yönetici koordinatördür; rol görevin adıyla anılır |
+| `DanismanlikYoneticisi` | Önerildi | Öğrenci Danışmanlık yöneticisi |
+| `StajYoneticisi` | Önerildi | Staj Otomasyonu yöneticisi |
+| `IntibakYoneticisi` | Önerildi | İntibak Otomasyonu yöneticisi |
+
+Daha önce önerilip **vazgeçilenler** (uygulama içinde kalır): `EtikKurulUyesi`, `EtikKurulEvrakKayit`,
+`DekanlikEtikYetkilisi`, `IskurDanisman`, `IskurDekanlik`.
+
+### 2.2 Uygulamada duran roller
+
+Yukarıdakilerin dışındaki her rol ve görev uygulamanın kendi veritabanında durur. Bunun için her uygulama şunları sağlar:
+
+1. **Rol atama ekranı.** Uygulama yöneticisi rolleri kendi panelinden verir ve alır. Henüz hiç giriş yapmamış kişi
+   sicil no, öğrenci no ya da e-postayla **önceden eklenebilir** (parolasız); ilk girişte hesabı bağlanır.
+2. **Rol her istekte doğrulanır.** Uygulama rolü oturum çerezine bir kez yazılıp bırakılmaz; her istekte (ya da en geç
+   birkaç dakikada bir) veritabanından okunur. Aksi halde rolü alınan kişi oturumu bitene kadar yetkili kalır.
+3. **"Yetkiniz yok" sayfası.** TekSifre'de hesabı olan ama uygulamada rolü ya da kaydı olmayan kişi, giriş istemeyen
+   açıklayıcı bir sayfa görür. Bu sayfa paketin `teksifre_hata` kodunu da karşılar. Sayfa giriş isterse kullanıcı
+   TekSifre ile uygulama arasında sonsuz döngüye girer.
+4. **TekSifre rolü doğrudan yetki sayılmaz.** Uygulama yalnızca 2.1'deki üç türü okur ve kendi rollerine çevirir.
+   Ortak paketler (.NET 0.2.0 ve sonrası, Node) TekSifre rollerini uygulama rollerinden ayrı taşır: uygulamada TekSifre
+   rolüyle aynı adı taşıyan bir rol (`BolumBaskani` gibi) kendiliğinden yetki kazanmaz, yeniden adlandırmak gerekmez.
+   Yine de uygulamanın yönetici rolüne `SistemYoneticisi` adını vermeyin: TekSifre'nin kendi yöneticisiyle karışır.
+5. **Bölüm başkanı tek kaynaktan okunur:** TekSifre'deki `BolumBaskani` rolü + `department`. Uygulamada ayrı bir
+   "bölüm başkanı" bayrağı varsa her girişte TekSifre'deki değere eşitlenir; panelden elle değiştirilmez.
+
+"Bu başvuruya atanmış hakem", "bu dersin hocası" gibi kayda özgü atamalar da her zaman olduğu gibi uygulamada kalır.
+
+### 2.3 İzinli roller (`izinliRoller`)
+
+Uygulamaya kimlerin ulaşabileceğini belirleyen liste yalnızca 2.1'deki rollerden oluşur: uygulamayı kullanabilecek
+**kullanıcı türleri** + o uygulamanın **yönetici rolü**. Personelden yalnızca bölüm başkanı girecekse tür yerine
+`BolumBaskani` yazılır (liste dar kalır). Uygulama içi roller TekSifre'de bulunmadığı için bu listeye yazılamaz;
+ince ayrımı uygulama yapar (2.2 madde 3).
+
+Test aracındaki `izinsizKullanici`, izinli rollerden hiçbirine sahip olmayan bir kullanıcı olmalıdır. Üç kullanıcı
+türü de izinliyse demo kullanıcılarından yalnızca `yonetici` (tek rolü `SistemYoneticisi`) bu koşulu sağlar.
+
+### 2.4 Yeni rol istemek
+
+Yeni TekSifre rolü yalnızca iki durumda istenir: yeni bir otomasyonun yönetici rolü ya da 2.1'deki ölçütü sağlayan
+yeni bir kurum görevi. Yerelde `teksifre-istemci.json` içindeki `yeniRoller` ile deneyin, canlı için **Yeni rol**
+başvurusu açın.
 
 ## 3. Portlar (yerel geliştirme)
 

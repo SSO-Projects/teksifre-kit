@@ -25,6 +25,12 @@ public static class TekSifreDefaults
     public const string OidcScheme = "TekSifre";
 
     internal const string LoginTimeKey = "teksifre.giris";
+
+    // Identity modunda TekSifre oturum bilgisi claim olarak değil çerezin özelliklerinde taşınır:
+    // Identity kullanıcıyı yeniden doğrularken (güvenlik damgası) claim'leri baştan üretir, özellikler ise korunur.
+    internal const string SubjectKey = "teksifre.sub";
+    internal const string SessionIdKey = "teksifre.sid";
+    internal const string IdTokenParameter = "teksifre.id_token";
 }
 
 public static class TekSifreServiceCollectionExtensions
@@ -34,6 +40,28 @@ public static class TekSifreServiceCollectionExtensions
     /// back-channel logout deposu. Ayarlar <c>TekSifre</c> bölümünden okunur; <paramref name="configure"/> ile ezilebilir.
     /// </summary>
     public static AuthenticationBuilder AddTekSifre(this IServiceCollection services, IConfiguration configuration, Action<TekSifreClientOptions>? configure = null)
+    {
+        AddTekSifreCore(services, configuration, configure);
+
+        services.AddOptions<CookieAuthenticationOptions>(TekSifreDefaults.CookieScheme)
+            .Configure<IOptions<TekSifreClientOptions>>((cookie, ts) => ConfigureCookie(cookie, ts.Value));
+        services.AddOptions<OpenIdConnectOptions>(TekSifreDefaults.OidcScheme)
+            .Configure<IOptions<TekSifreClientOptions>>((oidc, ts) => ConfigureOidc(oidc, ts.Value, TekSifreDefaults.CookieScheme, identityMode: false));
+
+        return services
+            .AddAuthentication(o =>
+            {
+                o.DefaultScheme = TekSifreDefaults.CookieScheme;
+
+                // Korunan sayfaya oturumsuz gelen kullanıcı çerez şemasıyla karşılanır: API ise 401, sayfa ise /login ucuna.
+                o.DefaultChallengeScheme = TekSifreDefaults.CookieScheme;
+            })
+            .AddCookie(TekSifreDefaults.CookieScheme)
+            .AddOpenIdConnect(TekSifreDefaults.OidcScheme, "TekSifre", _ => { });
+    }
+
+    /// <summary>İki modun (paketin kendi oturumu / ASP.NET Identity) ortak kayıtları.</summary>
+    internal static void AddTekSifreCore(IServiceCollection services, IConfiguration configuration, Action<TekSifreClientOptions>? configure)
     {
         var options = services.AddOptions<TekSifreClientOptions>().Bind(configuration.GetSection(TekSifreClientOptions.SectionName));
         if (configure is not null)
@@ -58,22 +86,6 @@ public static class TekSifreServiceCollectionExtensions
         // Bu kayıt kapatılır; aynı hata OnRemoteFailure içinde temizlenerek yazılır.
         services.Configure<LoggerFilterOptions>(o =>
             o.AddFilter("Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectHandler", LogLevel.Critical));
-
-        services.AddOptions<CookieAuthenticationOptions>(TekSifreDefaults.CookieScheme)
-            .Configure<IOptions<TekSifreClientOptions>>((cookie, ts) => ConfigureCookie(cookie, ts.Value));
-        services.AddOptions<OpenIdConnectOptions>(TekSifreDefaults.OidcScheme)
-            .Configure<IOptions<TekSifreClientOptions>>((oidc, ts) => ConfigureOidc(oidc, ts.Value));
-
-        return services
-            .AddAuthentication(o =>
-            {
-                o.DefaultScheme = TekSifreDefaults.CookieScheme;
-
-                // Korunan sayfaya oturumsuz gelen kullanıcı çerez şemasıyla karşılanır: API ise 401, sayfa ise /login ucuna.
-                o.DefaultChallengeScheme = TekSifreDefaults.CookieScheme;
-            })
-            .AddCookie(TekSifreDefaults.CookieScheme)
-            .AddOpenIdConnect(TekSifreDefaults.OidcScheme, "TekSifre", _ => { });
     }
 
     /// <summary>
@@ -129,36 +141,48 @@ public static class TekSifreServiceCollectionExtensions
                 return;
             }
 
-            var services = context.HttpContext.RequestServices;
-            var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-            var store = services.GetRequiredService<ITekSifreSessionStore>();
             var sid = principal.FindFirst(TekSifreClaims.SessionId)?.Value;
             var sub = principal.FindFirst(TekSifreClaims.Subject)?.Value;
-            var loginTime = GetLoginTime(context.Properties) ?? context.Properties.IssuedUtc;
-
-            string? reason = null;
-            if (await store.IsRevokedAsync(sid, sub, loginTime, context.HttpContext.RequestAborted))
-            {
-                reason = "TekSifre bu oturumu kapattı (back-channel logout)";
-            }
-            else if (loginTime is not null && now - loginTime.Value > ts.SessionLifetime)
-            {
-                reason = "oturum süresi doldu";
-            }
-
-            if (reason is not null)
-            {
-                services.GetRequiredService<ILoggerFactory>().CreateLogger("TekSifre.Client")
-                    .LogInformation("Yerel oturum kapatıldı: {Reason}. sid: {Sid}", reason, LogText.Clean(sid));
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(context.Scheme.Name);
-            }
+            await RejectIfSessionEndedAsync(context, ts, sid, sub);
         };
     }
 
-    private static void ConfigureOidc(OpenIdConnectOptions oidc, TekSifreClientOptions ts)
+    /// <summary>
+    /// TekSifre oturumu kapatıldıysa (back-channel logout) ya da mutlak süresi dolduysa yerel oturumu düşürür.
+    /// Düşürdüyse <c>true</c> döner.
+    /// </summary>
+    internal static async Task<bool> RejectIfSessionEndedAsync(CookieValidatePrincipalContext context, TekSifreClientOptions ts, string? sid, string? sub)
     {
-        oidc.SignInScheme = TekSifreDefaults.CookieScheme;
+        var services = context.HttpContext.RequestServices;
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        var store = services.GetRequiredService<ITekSifreSessionStore>();
+        var loginTime = GetLoginTime(context.Properties) ?? context.Properties.IssuedUtc;
+
+        string? reason = null;
+        if (await store.IsRevokedAsync(sid, sub, loginTime, context.HttpContext.RequestAborted))
+        {
+            reason = "TekSifre bu oturumu kapattı (back-channel logout)";
+        }
+        else if (loginTime is not null && now - loginTime.Value > ts.SessionLifetime)
+        {
+            reason = "oturum süresi doldu";
+        }
+
+        if (reason is null)
+        {
+            return false;
+        }
+
+        services.GetRequiredService<ILoggerFactory>().CreateLogger("TekSifre.Client")
+            .LogInformation("Yerel oturum kapatıldı: {Reason}. sid: {Sid}", reason, LogText.Clean(sid));
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(context.Scheme.Name);
+        return true;
+    }
+
+    internal static void ConfigureOidc(OpenIdConnectOptions oidc, TekSifreClientOptions ts, string signInScheme, bool identityMode)
+    {
+        oidc.SignInScheme = signInScheme;
         oidc.Authority = ts.NormalizedAuthority;
         oidc.ClientId = ts.ClientId;
         oidc.ClientSecret = string.IsNullOrEmpty(ts.ClientSecret) ? null : ts.ClientSecret;
@@ -209,7 +233,19 @@ public static class TekSifreServiceCollectionExtensions
         oidc.ClaimActions.Add(new UniqueJsonClaimAction(TekSifreClaims.EmailVerified));
         oidc.ClaimActions.Add(new UniqueJsonClaimAction(TekSifreClaims.Role));
 
-        oidc.Events.OnTicketReceived = context => OnTicketReceivedAsync(context, ts);
+        oidc.Events.OnTicketReceived = context => OnTicketReceivedAsync(context, ts, identityMode);
+
+        // Identity modunda çıkış anında yerel oturum çoktan kapatılmıştır; id_token_hint çıkış ucundan parametreyle gelir.
+        oidc.Events.OnRedirectToIdentityProviderForSignOut = context =>
+        {
+            var idToken = context.Properties?.GetParameter<string>(TekSifreDefaults.IdTokenParameter);
+            if (!string.IsNullOrEmpty(idToken))
+            {
+                context.ProtocolMessage.IdTokenHint = idToken;
+            }
+
+            return Task.CompletedTask;
+        };
         oidc.Events.OnRemoteFailure = context =>
         {
             var logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("TekSifre.Client");
@@ -222,25 +258,26 @@ public static class TekSifreServiceCollectionExtensions
         };
     }
 
-    private static async Task OnTicketReceivedAsync(TicketReceivedContext context, TekSifreClientOptions ts)
+    private static async Task OnTicketReceivedAsync(TicketReceivedContext context, TekSifreClientOptions ts, bool identityMode)
     {
         if (context.Principal?.Identity is not ClaimsIdentity identity || context.Properties is null)
         {
             return;
         }
 
-        // Uygulama rolleri: hem "app_role" hem "role" olarak (ikincisi [Authorize(Roles = ...)] için).
-        var teksifreRoles = identity.FindAll(TekSifreClaims.Role).Select(c => c.Value).ToArray();
-        foreach (var appRole in RoleMapper.Map(teksifreRoles, ts.RoleMap))
+        // TekSifre rolleri "role" claim'inden "teksifre_role"e taşınır: "role" yalnızca UYGULAMANIN verdiği rolleri taşır.
+        // Böylece uygulamada TekSifre rolüyle aynı adı taşıyan bir rol (ör. BolumBaskani) kendiliğinden yetki kazanmaz.
+        var teksifreRoles = RoleClaims.MoveToTekSifreRoles(identity);
+
+        if (!identityMode)
         {
-            identity.AddClaim(new Claim(TekSifreClaims.AppRole, appRole));
-            if (!identity.HasClaim(TekSifreClaims.Role, appRole))
+            foreach (var appRole in RoleMapper.Map(teksifreRoles, ts.RoleMap))
             {
                 identity.AddClaim(new Claim(TekSifreClaims.Role, appRole));
             }
         }
 
-        if (ts.OnSignedIn is not null)
+        if (!identityMode && ts.OnSignedIn is not null)
         {
             var signIn = new TekSifreSignInContext(context.HttpContext, identity, TekSifreUser.FromPrincipal(context.Principal)!);
             await ts.OnSignedIn(signIn);
@@ -248,7 +285,7 @@ public static class TekSifreServiceCollectionExtensions
             {
                 context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("TekSifre.Client")
                     .LogWarning("Giriş uygulama tarafından reddedildi: {Reason}. sub: {Sub}", LogText.Clean(signIn.RejectReason), LogText.Clean(signIn.User.Subject));
-                context.Response.Redirect(TekSifreRequest.ErrorUrl(context.Request, ts, "reddedildi"));
+                context.Response.Redirect(TekSifreRequest.ErrorUrl(context.Request, ts, signIn.RejectCode));
                 context.HandleResponse();
                 return;
             }
@@ -264,7 +301,7 @@ public static class TekSifreServiceCollectionExtensions
         context.Properties.Items[TekSifreDefaults.LoginTimeKey] = now.ToString("o", CultureInfo.InvariantCulture);
     }
 
-    private static DateTimeOffset? GetLoginTime(AuthenticationProperties properties) =>
+    internal static DateTimeOffset? GetLoginTime(AuthenticationProperties properties) =>
         properties.Items.TryGetValue(TekSifreDefaults.LoginTimeKey, out var value)
         && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
             ? parsed
@@ -351,7 +388,7 @@ public static class TekSifreApplicationBuilderExtensions
         return group;
     }
 
-    private static async Task<IResult> HandleBackChannelLogoutAsync(
+    internal static async Task<IResult> HandleBackChannelLogoutAsync(
         HttpContext context, LogoutTokenValidator validator, ITekSifreSessionStore store, TimeProvider time, ILoggerFactory loggers)
     {
         context.Response.Headers.CacheControl = "no-store";

@@ -8,7 +8,6 @@
 npm install https://github.com/SSO-Projects/teksifre-kit/releases/download/v0.1.0/teksifre-client-0.1.0.tgz
 ```
 
-
 Node.js uygulamalarını (Next.js, NestJS, Express ...) TekSifre'ye bağlayan paket. Kullanan projeler: **İŞKUR**, **ÇAP/Yandal**.
 
 Paket şunları sizin yerinize yapar:
@@ -54,6 +53,11 @@ export const teksifre = createTekSifreClient({
 
 `roleMap`, **uygulama rolü → bu rolü veren TekSifre rolleri** biçimindedir; listedeki herhangi biri yeterlidir.
 `user.appRoles` buna göre dolar, `user.roles` TekSifre rollerinin kendisidir. Birden fazla rol olabilir.
+
+`roleMap` yalnızca TekSifre'de duran roller içindir (`kurallar.md` §2): kullanıcı türü, `BolumBaskani` ve otomasyonun
+yönetici rolü. Uygulamanın veritabanında duran roller `roleMap`'e yazılmaz; uygulama onları kendi tablosundan,
+her istekte okur. Yetki kararını `user.roles` (TekSifre rolleri) üzerinden değil, `user.appRoles` ve kendi tablonuz
+üzerinden verin.
 
 ## 3. Next.js (App Router) — İŞKUR
 

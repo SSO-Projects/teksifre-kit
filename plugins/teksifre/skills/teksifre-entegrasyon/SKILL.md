@@ -21,9 +21,14 @@ Bu skill belirli bir yapay zekâ aracına bağlı değildir.
 - Ayrı dalda çalış (`teksifre-entegrasyonu`). Commit ve push'u kullanıcı isterse yap.
 - Uygulamanın **iş kurallarına dokunma** (not hesaplama, başvuru akışı ...). Değişiklik giriş/çıkış/kimlik katmanında kalır.
 - Giriş/çıkış/back-channel kodunu **elle yazma**: ortak paketi kullan (`referans/dotnet.md`, `referans/node.md`).
+- **ASP.NET Identity kullanan projede Identity sökülmez** (`AddIdentity` / `AddDefaultIdentity`, `SignInManager`,
+  `AspNetUsers`): paketin Identity modu kullanılır (`AddTekSifreIdentity`, `referans/dotnet.md` §9). `AddIdentityCore`'a
+  çevirme, `AddTekSifre` + `UseTekSifre` kullanma: uygulamanın rol, politika ve güvenlik damgası düzenini bozar.
 - Token'ı tarayıcıda tutma; sunucusu olan uygulama gizli istemcidir. Sırrı depoya yazma.
-- Rol, port, `client_id` adlarını `referans/kurallar.md`'den al; kendi kafana göre rol uydurma. Yeni rol gerekiyorsa
-  yerelde `yeniRoller` ile tanımla ve canlı için rol başvurusu hazırla.
+- Rol, port, `client_id` adlarını `referans/kurallar.md`'den al; kendi kafana göre rol uydurma.
+- **Rol ilkesi (`referans/kurallar.md` §2):** TekSifre'de yalnızca kullanıcı türü, `BolumBaskani` ve otomasyonun tek
+  yönetici rolü durur. Uygulamanın diğer bütün rolleri uygulamada kalır; onlar için TekSifre rolü önerme. Yeni TekSifre
+  rolü yalnızca otomasyonun yönetici rolü için istenir (yerelde `yeniRoller`, canlı için rol başvurusu).
 - `department` bölümün ADIdır; `title` unvandır, rol değildir; kullanıcıyı `sub` ile eşleştir.
 - Dış hizmete (GitHub issue, paket yayını) kullanıcı onayı olmadan bir şey gönderme.
 
@@ -54,11 +59,14 @@ Yolu seç ve kullanıcıya söyle:
 `referans/rapor-sablonu.md` biçiminde `docs/teksifre-entegrasyonu.md` yaz (dosya:satır referanslarıyla). Sonra
 **açık kararları** kullanıcıya sor (aracında soru sorma özelliği varsa onunla, yoksa numaralı liste halinde) ve cevabı bekle. Tipik kararlar:
 
-- Uygulamaya hangi TekSifre rolleri girebilir? (`izinliRoller`)
-- Uygulama yöneticisi TekSifre rolüyle mi (önerilen: `<Kısaltma>Yoneticisi`) yoksa uygulama içinden mi atanır?
+- Uygulamaya hangi kullanıcı türleri girebilir? (`izinliRoller`: türler + otomasyonun yönetici rolü)
+- Uygulamada kaydı ya da rolü olmayan kişi girerse ne görür (reddedilir mi, kendiliğinden kaydedilir mi)?
+- Aynı kişide birden çok uygulama rolü olabiliyorsa ve kod tek rol varsayıyorsa hangisi geçerli olur?
 - Mevcut kullanıcılar ilk girişte neyle eşleşir (personel/öğrenci no, e-posta)?
 - TekSifre'de olmayan zorunlu alanlar (T.C. no, telefon ...) için profil tamamlama ekranı
 - Kurum dışı kullanıcılar varsa ne olacak (TekSifre'de hesapları yok — canlı için yöneticiyle konuşulacak konu)
+
+Rolün nerede duracağı **sorulmaz**; `referans/kurallar.md` §2 belirler (yönetici rolü TekSifre'de, diğerleri uygulamada).
 
 Cevapları rapora işle. Kullanıcı onay vermeden 3. adıma geçme.
 
@@ -69,7 +77,8 @@ Cevapları rapora işle. Kullanıcı onay vermeden 3. adıma geçme.
 3. Projenin köküne `teksifre-istemci.json` yaz (`referans/kayit.md`). `.gitignore`'a ekleme; yerel sır demo amaçlıdır,
    ama gerçek bir sır asla bu dosyaya yazılmaz.
 4. Yığına göre uygula:
-   - ASP.NET Core → `referans/dotnet.md`
+   - ASP.NET Core, ASP.NET Identity **yok** → `referans/dotnet.md` §1–8 (standart mod)
+   - ASP.NET Core, ASP.NET Identity **var** → `referans/dotnet.md` §9 (Identity modu)
    - Node / Next.js / NestJS / Express → `referans/node.md`
    - Ayrı React/Vite/Angular arayüzü → arayüz kısmı her iki dosyada da var
 5. Eski giriş/parola/kayıt ekranlarını, parolalı seed kullanıcılarını, `localStorage` token kodunu kaldır;
