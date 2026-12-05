@@ -3,7 +3,7 @@
 Bu kılavuz, otomasyonunu TekSifre'ye yapay zekâ aracı (Claude Code, Codex, Gemini CLI) yardımıyla bağlayacak
 gruplar içindir. Yapay zekâ aracı kullanmayacaksanız: [Elle bağlama kılavuzu](elle-baglama.md).
 
-## Özet (dersi yürüten hocalar için)
+## Özet
 
 - **TekSifre** fakültedeki bütün otomasyonların ortak giriş sistemidir. Öğrenci ve personel bir kez girer, izinli
   olduğu bütün otomasyonlara parolasız geçer, çıkınca hepsinden çıkar.
