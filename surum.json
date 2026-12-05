@@ -1,7 +1,15 @@
 {
-  "skill": "0.3.0",
+  "skill": "0.3.1",
   "tarih": "2026-12-05",
   "degisiklikler": [
+    {
+      "surum": "0.3.1",
+      "tarih": "2026-12-05",
+      "ozet": [
+        "Port ve client_id tablosu on bir otomasyonun tamamını içeriyor (kurallar.md §3): İntibak 5250, Staj 5260, Öğrenci Danışmanlık 5270, Mezuniyet 5280, Bölüm Kurul Kararı 5290, MÜDEK 5300, Lisans Projeleri 5310.",
+        "Yeni otomasyonlar için önerilen yönetici rolü adları eklendi (kurallar.md §2.1)."
+      ]
+    },
     {
       "surum": "0.3.0",
       "tarih": "2026-12-05",

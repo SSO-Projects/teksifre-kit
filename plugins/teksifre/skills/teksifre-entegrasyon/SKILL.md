@@ -15,7 +15,7 @@ Bu dosyada geçen `referans/...` yolları, bu `SKILL.md` dosyasıyla **aynı kla
 (Claude Code eklentisi, Codex `.agents/skills/teksifre-entegrasyon/` ya da elle kopyalanmış klasör — hepsinde aynı).
 Bu skill belirli bir yapay zekâ aracına bağlı değildir.
 
-**Skill sürümü: 0.3.0** (bu satırı `scripts/referanslari-esitle.mjs` yazar)
+**Skill sürümü: 0.3.1** (bu satırı `scripts/referanslari-esitle.mjs` yazar)
 
 ## Önce: skill güncel mi?
 

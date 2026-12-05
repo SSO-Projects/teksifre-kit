@@ -46,6 +46,10 @@ TekSifre'de yalnızca şu üç tür rol bulunur:
 | `DanismanlikYoneticisi` | Önerildi | Öğrenci Danışmanlık yöneticisi |
 | `StajYoneticisi` | Önerildi | Staj Otomasyonu yöneticisi |
 | `IntibakYoneticisi` | Önerildi | İntibak Otomasyonu yöneticisi |
+| `MezuniyetYoneticisi` | Önerildi | Mezuniyet Otomasyonu yöneticisi |
+| `KurulKarariYoneticisi` | Önerildi | Bölüm Kurul Kararı Otomasyonu yöneticisi |
+| `MudekYoneticisi` | Önerildi | MÜDEK Otomasyonu yöneticisi |
+| `LisansProjeYoneticisi` | Önerildi | Lisans Projeleri Takip ve Yönetim Otomasyonu yöneticisi |
 
 Daha önce önerilip **vazgeçilenler** (uygulama içinde kalır): `EtikKurulUyesi`, `EtikKurulEvrakKayit`,
 `DekanlikEtikYetkilisi`, `IskurDanisman`, `IskurDekanlik`.
@@ -93,18 +97,20 @@ ikinci port arayüz/web içindir.
 
 | # | Otomasyon | `client_id` | Sunucu / API | Arayüz |
 |---|---|---|---|---|
-| 1 | Selçuk SDS | `selcuk-sds` | 5210 | 5211 |
+| 1 | Sınav Başarı Analiz ve Değerlendirme (Selçuk SDS) | `selcuk-sds` | 5210 | 5211 |
 | 2 | İŞKUR | `iskur-otomasyonu` | 5220 | — |
 | 3 | Etik Kurul | `etik-kurul` | 5230 | 5231 |
-| 4 | ÇAP / Yandal | `cap-yandal` | 5240 | 5241 |
-| 5 | (boş) | | 5250 | 5251 |
-| 6 | (boş) | | 5260 | 5261 |
-| 7 | (boş) | | 5270 | 5271 |
-| 8 | (boş) | | 5280 | 5281 |
-| 9 | (boş) | | 5290 | 5291 |
-| 10 | (boş) | | 5300 | 5301 |
+| 4 | Çift Anadal / Yandal | `cap-yandal` | 5240 | 5241 |
+| 5 | İntibak | `intibak-otomasyonu` | 5250 | 5251 |
+| 6 | Staj | `staj-otomasyonu` | 5260 | 5261 |
+| 7 | Öğrenci Danışmanlık | `ogrenci-danismanlik` | 5270 | 5271 |
+| 8 | Mezuniyet | `mezuniyet-otomasyonu` | 5280 | 5281 |
+| 9 | Bölüm Kurul Kararı | `bolum-kurul-karari` | 5290 | 5291 |
+| 10 | MÜDEK | `mudek-otomasyonu` | 5300 | 5301 |
+| 11 | Lisans Projeleri Takip ve Yönetim | `lisans-projeleri` | 5310 | 5311 |
 
-Listede olmayan bir otomasyon boş satırlardan birini **Kayıt** başvurusunda ister.
+Arayüzü ayrı çalışmayan (tek sunuculu) uygulama yalnızca ilk portu kullanır. Aynı otomasyonu yapan gruplar aynı
+`client_id` ve portları kullanır. Listede olmayan bir otomasyon **Kayıt** başvurusunda yeni satır ister.
 
 ## 4. Kimlik ve veri
 
