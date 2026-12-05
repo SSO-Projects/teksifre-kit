@@ -17,6 +17,16 @@ $cikti = Join-Path $kit 'cikti'
 $gecici = Join-Path $kit '.gecici'
 $TekSifreYolu = (Resolve-Path $TekSifreYolu).Path
 
+# Zip'ler Windows'un kendi tar'ı (bsdtar) ile üretilir. PATH'te başka bir tar (Git Bash'in GNU tar'ı) öndeyse
+# '-a ... .zip' zip değil TAR üretir ve kurulum komutları (Expand-Archive, unzip) dosyayı açamaz.
+$tar = Join-Path $env:SystemRoot 'System32	ar.exe'
+if (-not (Test-Path $tar)) { throw "Windows tar bulunamadı: $tar" }
+function Assert-Zip([string]$yol) {
+    $b = [IO.File]::ReadAllBytes($yol)
+    if ($b.Length -lt 4 -or $b[0] -ne 0x50 -or $b[1] -ne 0x4B) { throw "$yol bir zip dosyası değil (ilk baytlar PK değil)." }
+}
+
+
 function Invoke-Adim([string]$ad, [scriptblock]$is) {
     Write-Host "== $ad" -ForegroundColor Cyan
     & $is
@@ -41,7 +51,8 @@ Invoke-Adim '.NET paketi (nupkg)' { dotnet pack (Join-Path $kit 'paketler/dotnet
 Invoke-Adim 'Node paketi (tgz)' { Push-Location (Join-Path $kit 'paketler/node/teksifre-client'); try { npm pack --pack-destination $cikti } finally { Pop-Location } }
 Copy-Item (Join-Path $kit 'arac/teksifre-dogrula.mjs') $cikti
 # Codex ve diğer araçlar için skill klasörü: .agents/skills/ altına açılınca teksifre-entegrasyon/SKILL.md oluşur.
-Invoke-Adim 'Skill zip' { tar.exe -a -c -f (Join-Path $cikti 'teksifre-skill.zip') -C (Join-Path $kit 'plugins/teksifre/skills') teksifre-entegrasyon }
+Invoke-Adim 'Skill zip' { & $tar -a -c -f (Join-Path $cikti 'teksifre-skill.zip') -C (Join-Path $kit 'plugins/teksifre/skills') teksifre-entegrasyon }
+Assert-Zip (Join-Path $cikti 'teksifre-skill.zip')
 
 $baslatCmd = @'
 @echo off
@@ -118,7 +129,8 @@ foreach ($r in $Rid) {
     Remove-Item -Recurse -Force (Join-Path $hedef 'App_Data') -ErrorAction SilentlyContinue
     # Compress-Archive ve .NET Framework ZipFile (PowerShell 5.1) yolları ters eğik çizgiyle yazar; macOS/Linux'ta
     # klasörler açılmaz. Windows 10+ ile gelen tar (bsdtar) '/' kullanır.
-    Invoke-Adim "Zip ($r)" { tar.exe -a -c -f (Join-Path $cikti "TekSifre-yerel-$r.zip") -C $hedef . }
+    Invoke-Adim "Zip ($r)" { & $tar -a -c -f (Join-Path $cikti "TekSifre-yerel-$r.zip") -C $hedef . }
+    Assert-Zip (Join-Path $cikti "TekSifre-yerel-$r.zip")
 }
 
 Remove-Item -Recurse -Force $gecici
@@ -130,8 +142,8 @@ New-Item -ItemType Directory -Force $denetim | Out-Null
 foreach ($dosya in Get-ChildItem $cikti -File) {
     $hedefKlasor = Join-Path $denetim $dosya.BaseName
     New-Item -ItemType Directory -Force $hedefKlasor | Out-Null
-    if ($dosya.Extension -in '.zip', '.nupkg') { tar.exe -x -f $dosya.FullName -C $hedefKlasor }
-    elseif ($dosya.Extension -eq '.tgz') { tar.exe -x -z -f $dosya.FullName -C $hedefKlasor }
+    if ($dosya.Extension -in '.zip', '.nupkg') { & $tar -x -f $dosya.FullName -C $hedefKlasor }
+    elseif ($dosya.Extension -eq '.tgz') { & $tar -x -z -f $dosya.FullName -C $hedefKlasor }
     else { Copy-Item $dosya.FullName $hedefKlasor }
 }
 # Bu bölümde her hata betiği durdurur: denetim sessizce "temiz" sonucu veremez.

@@ -99,23 +99,29 @@ New-Item -ItemType Directory -Force .agents\skills | Out-Null; Invoke-WebRequest
 ```
 
 Sonuç: `.agents/skills/teksifre-entegrasyon/SKILL.md`. Codex'i yeniden açın; `/skills` listesinde görünür.
+Codex'e giriş yapmadan denetlemek için: `codex debug prompt-input x` çıktısında `teksifre-entegrasyon` adı geçmelidir.
 
 ### Gemini CLI
 
 Gemini CLI da `.agents/skills/` klasörünü okur; yukarıdaki **Codex komutunun aynısı** çalışır. Ardından:
 
-1. Proje klasörüne güvenin: Gemini CLI içinde `/trust`. Güvenilmeyen klasördeki skill'ler yüklenmez.
-2. `/skills list` ile `teksifre-entegrasyon` adını görün (görünmüyorsa `/skills reload`).
+1. Proje klasörüne güvenin: Gemini CLI içinde `/trust`. Güvenilmeyen klasörde proje düzeyindeki
+   (`.agents/skills/`) skill'ler yüklenmez.
+2. `/skills list` ile `teksifre-entegrasyon` adını görün (görünmüyorsa `/skills reload`). Gemini'yi açmadan
+   terminalden de bakabilirsiniz: `gemini skills list`.
 3. Skill ilk kez devreye girerken Gemini onay ister; onaylayın.
 
-Bütün projelerinizde kullanmak isterseniz zip yerine şu komut da olur (kullanıcı düzeyine kurar):
+Bütün projelerinizde kullanmak isterseniz zip yerine şu komut da olur. Kullanıcı düzeyine
+(`~/.gemini/skills/`) kurar, `git` gerektirir, klasöre güvenmeyi gerektirmez:
 
 ```bash
 gemini skills install https://github.com/SSO-Projects/teksifre-kit.git --path plugins/teksifre/skills/teksifre-entegrasyon
 ```
 
-> Gemini CLI adımları Gemini CLI'ın resmî dokümanına göre yazıldı, Gemini CLI üzerinde **denenmedi**. Takılırsanız
-> aşağıdaki "Başka bir araç" yolunu kullanın.
+> Denenenler (05.12.2026, Windows): Gemini CLI 0.72.0 ile `.agents/skills/` klasöründen tanıma, `gemini skills list`
+> ve `gemini skills install`; Codex CLI 0.174.0 ile `.agents/skills/` klasöründen tanıma. Oturum içi komutlar
+> (`/trust`, `/skills`) ve ilk kullanımdaki onay adımı **denenmedi**. Takılırsanız aşağıdaki "Başka bir araç" yolunu
+> kullanın.
 
 ### Başka bir araç (Cursor, Copilot ...)
 
