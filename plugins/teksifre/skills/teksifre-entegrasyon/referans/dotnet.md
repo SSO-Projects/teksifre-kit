@@ -6,10 +6,10 @@
 
 ```bash
 mkdir teksifre-paketler
-curl -L -o teksifre-paketler/TekSifre.Client.AspNetCore.0.2.0.nupkg https://github.com/SSO-Projects/teksifre-kit/releases/download/v0.2.0/TekSifre.Client.AspNetCore.0.2.0.nupkg
+curl -L -o teksifre-paketler/TekSifre.Client.AspNetCore.0.2.1.nupkg https://github.com/SSO-Projects/teksifre-kit/releases/download/v0.3.2/TekSifre.Client.AspNetCore.0.2.1.nupkg
 dotnet new nugetconfig   # yoksa
 dotnet nuget add source ./teksifre-paketler --name teksifre --configfile nuget.config
-dotnet add <Proje>.csproj package TekSifre.Client.AspNetCore --version 0.2.0
+dotnet add <Proje>.csproj package TekSifre.Client.AspNetCore --version 0.2.1
 ```
 
 `teksifre-paketler/` ve `nuget.config` depoya eklenir (ekibin geri kalanı da derleyebilsin).
@@ -65,12 +65,19 @@ Eski JWT/BCrypt paketleri (`Microsoft.AspNetCore.Authentication.JwtBearer`, `BCr
 }
 ```
 
-İstemci sırrı dosyaya **yazılmaz**:
+İstemci sırrı `appsettings.json` dosyasına **yazılmaz**:
 
 ```bash
-dotnet user-secrets set "TekSifre:ClientSecret" "<TekSifre yöneticisinin verdiği sır>"
+dotnet user-secrets init          # proje klasöründe, bir kez (UserSecretsId ekler)
+dotnet user-secrets set "TekSifre:ClientSecret" "<sır>"
 # Docker / sunucu: ortam değişkeni TekSifre__ClientSecret
 ```
+
+Yerel geliştirmede sır, `teksifre-istemci.json` içindeki `sir` değeridir (yalnızca yerel TekSifre için geçerli demo
+sırrı); canlı sırrı TekSifre yöneticisi verir.
+
+`EndpointPrefix` altına kendi uçlarınızı da koyabilirsiniz (ör. `/api/auth/profil`). Paket CSRF başlığı kuralından
+yalnızca kendi dört ucunu (`login`, `logout`, `me`, `backchannel-logout`) muaf tutar (0.2.1+).
 
 ## 3. Program.cs
 
@@ -98,11 +105,14 @@ builder.Services.AddTekSifre(builder.Configuration, o =>
     o.OnSignedIn = async ctx =>
     {
         var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-        var t = ctx.User;   // TekSifreUser: Subject, Name, Title, Email, PersonnelNo, StudentNo, Department, Roles, AppRoles
+        var t = ctx.User;   // TekSifreUser: Subject, Name, Title, Email, EmailVerified, PersonnelNo, StudentNo, Department, Roles, AppRoles
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.ExternalSubject == t.Subject)
                    ?? await db.Users.FirstOrDefaultAsync(u => u.ExternalSubject == null && u.PersonnelId == t.PersonnelNo)
-                   ?? await db.Users.FirstOrDefaultAsync(u => u.ExternalSubject == null && u.Email == t.Email);
+                   ?? (t.EmailVerified   // doğrulanmamış adresle eşleştirme hesap ele geçirmeye açıktır
+                       ? await db.Users.FirstOrDefaultAsync(u => u.ExternalSubject == null && u.Email == t.Email)
+                       : null);
+        // Kurum dışı kullanıcınız varsa (karma giriş) e-posta adımı daralır: karma-giris.md §5 "Mevcut hesaplar".
 
         if (user is null)
         {
@@ -140,18 +150,20 @@ Otomasyonunuz kurum dışından kullanıcı alıyorsa (TekSifre hesabı olmayan 
 **aynı çerez şemasına** oturum yazar; kurallar skill'in `karma-giris.md` dosyasındadır.
 
 ```csharp
-// Yerel parola doğrulandıktan sonra:
+// Yerel parola doğrulandıktan sonra. Kullanıcı kimliğini kodunuzun okuduğu claim'e yazın; rolleri çereze yazmayın.
 var identity = new ClaimsIdentity(
-    new[] { new Claim("local_user_id", user.Id.ToString()), new Claim("name", user.FullName), new Claim("role", "Basvuran") },
+    new[] { new Claim("local_user_id", user.Id.ToString()), new Claim("name", user.FullName), new Claim("giris_yolu", "yerel") },
     TekSifreDefaults.CookieScheme, "name", "role");
 await HttpContext.SignInAsync(TekSifreDefaults.CookieScheme, new ClaimsPrincipal(identity));
-
-// Yerel kullanıcının çıkışı (TekSifre'ye yönlendirmez):
-await HttpContext.SignOutAsync(TekSifreDefaults.CookieScheme);
 ```
 
-Bu oturum `[Authorize]` ile çalışır, `SessionLifetime` süresine uyar ve TekSifre çıkışlarından etkilenmez. `/me` ucu
-yalnızca TekSifre oturumlarını döndürür (yerel oturumda 401): arayüz için yerel kullanıcıyı da döndüren kendi ucunuzu yazın.
+Bu oturum `[Authorize]` ile çalışır, `SessionLifetime` süresine uyar ve TekSifre çıkışlarından etkilenmez.
+
+- `/me` ucu yalnızca TekSifre oturumlarını döndürür (yerel oturumda 401): arayüz için yerel kullanıcıyı da döndüren
+  kendi ucunuzu yazın.
+- `logout` ucu, TekSifre ile açılmamış oturumu yalnızca yerelden kapatır; TekSifre'ye yönlendirmez (0.2.1+).
+- Şifre değişince açık oturumları düşürmek için çerez denetimine kendi adımınızı **zincirleyin** (paketin
+  `OnValidatePrincipal` işleyicisini ezmeyin): örnek `karma-giris.md` §7'de.
 
 ## 5. Rol eşleme
 

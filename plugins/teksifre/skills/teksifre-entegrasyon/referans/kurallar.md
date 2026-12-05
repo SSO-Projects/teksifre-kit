@@ -144,8 +144,9 @@ kendi girişini **o kullanıcılar için** korur.
 
 ### 6.2 Kurum hesabı nedir
 
-E-posta adresi `selcuk.edu.tr` ya da bir alt alan adında olan (`@selcuk.edu.tr`, `@<birim>.selcuk.edu.tr`) ve
-9 haneli öğrenci numarasıyla tanınan herkes kurum hesabıdır.
+E-posta adresi `selcuk.edu.tr` ya da bir alt alan adında olan (`@selcuk.edu.tr`, `@<birim>.selcuk.edu.tr`) **ya da**
+giriş alanına 9 haneli öğrenci numarası yazan herkes kurum hesabıdır. Yalnızca alan adının sonu sayılır, büyük / küçük
+harf fark etmez: `x@ogr.selcuk.edu.tr` kurum hesabıdır; `x@xselcuk.edu.tr` ve `x@selcuk.edu.tr.ornek.com` değildir.
 
 ### 6.3 Kurallar
 
@@ -154,8 +155,10 @@ E-posta adresi `selcuk.edu.tr` ya da bir alt alan adında olan (`@selcuk.edu.tr`
 2. Kurum adresiyle yerel **kayıt açılamaz**, şifre sıfırlama istenemez.
 3. **Yetkili roller yalnızca TekSifre girişiyle gelir.** Yerel parolayla açılan oturum yönetici rolünü, `BolumBaskani`'nı
    ve uygulamanın karar / yönetim rollerini taşıyamaz; parolalı hesaba yalnızca dış kullanıcı rolleri verilir.
-4. Hesaplar e-posta benzerliğiyle **kendiliğinden birleştirilmez**. Kişi, yerel hesabıyla girmişken "TekSifre hesabımı
-   bağla" adımıyla kendisi bağlar; bağlanan kaydın yerel parolası silinir.
+4. Kurum dışı adresli hesaplar e-posta benzerliğiyle **kendiliğinden birleştirilmez**. Kişi, yerel hesabıyla
+   girmişken "TekSifre hesabımı bağla" adımıyla kendisi bağlar; bağlanan kaydın yerel parolası silinir. Geçiş öncesinden
+   kalan **kurum adresli** parolalı hesaplar ise ilk TekSifre girişinde doğrulanmış e-postayla eşleşir ve parolası
+   silinir (`karma-giris.md` §5 "Mevcut hesaplar").
 5. Yerel giriş asgari güvenlik maddelerini sağlar (`karma-giris.md` §4): özetlenmiş parola, kilitleme, doğrulanmış
    e-posta, tek kullanımlık sıfırlama bağlantısı.
 6. Tek çıkış yalnızca TekSifre ile açılmış oturumları kapsar; yerel kullanıcı yalnızca bulunduğu uygulamadan çıkar.

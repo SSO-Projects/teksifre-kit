@@ -5,7 +5,7 @@
 ## Kurulum (kit Release'inden)
 
 ```bash
-npm install https://github.com/SSO-Projects/teksifre-kit/releases/download/v0.1.0/teksifre-client-0.1.0.tgz
+npm install https://github.com/SSO-Projects/teksifre-kit/releases/download/v0.3.2/teksifre-client-0.1.0.tgz
 ```
 
 Node.js uygulamalarını (Next.js, NestJS, Express ...) TekSifre'ye bağlayan paket. Kullanan projeler: **İŞKUR**, **ÇAP/Yandal**.

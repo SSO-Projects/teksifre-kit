@@ -21,7 +21,9 @@ Aşağıdaki "Kullanıcı tablosu" bölümündeki sütun önerileri Identity kul
   `Title`, `Department` alanları ekle. `PasswordHash`, `MustChangePassword` gibi alanlar boş bırakılabilir hâle gelir
   (kaldırmak ayrı bir karar).
 - İlk girişte eşleme sırası: `sub` → (sütun boşsa) personel/öğrenci numarası → e-posta → yoksa yeni kullanıcı (JIT).
-  Eşleşince `ExternalSubject` yazılır; sonraki girişler doğrudan `sub` ile bulunur.
+  Eşleşince `ExternalSubject` yazılır; sonraki girişler doğrudan `sub` ile bulunur. E-posta adımında TekSifre'nin
+  adresi doğrulanmış olmalıdır (`EmailVerified`). Karma girişte bu sıra daralır: parolalı hesap yalnızca kurum
+  adresliyse eşleşir ve parolası silinir (`karma-giris.md` §5 "Mevcut hesaplar").
 - Kullanıcı yönetim ekranında "kullanıcı ekle" kalabilir ama **parolasız** olur (henüz giriş yapmamış bir hocaya ders
   atamak gibi durumlar için: numara/e-posta ile önceden kayıt, ilk girişte bağlanır).
 

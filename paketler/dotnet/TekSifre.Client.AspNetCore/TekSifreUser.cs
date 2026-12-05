@@ -57,6 +57,12 @@ public sealed record TekSifreUser(
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> AppRoles)
 {
+    /// <summary>
+    /// TekSifre e-posta adresini doğrulanmış sayıyor mu (<c>email_verified</c>)? Yerel bir kaydı e-postayla eşleştirmeden
+    /// önce buna bakın: doğrulanmamış adresle eşleştirme hesap ele geçirmeye açıktır.
+    /// </summary>
+    public bool EmailVerified { get; init; }
+
     /// <summary>Ekranda gösterilecek ad: unvan + ad soyad.</summary>
     public string DisplayName => string.Join(' ', new[] { Title, Name ?? UserName ?? Subject }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
@@ -89,7 +95,10 @@ public sealed record TekSifreUser(
             Value(principal, TekSifreClaims.PersonnelNo),
             Value(principal, TekSifreClaims.Department),
             roles,
-            appRoles);
+            appRoles)
+        {
+            EmailVerified = string.Equals(Value(principal, TekSifreClaims.EmailVerified), "true", StringComparison.OrdinalIgnoreCase),
+        };
     }
 
     private static string? Value(ClaimsPrincipal principal, string type)

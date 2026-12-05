@@ -10,7 +10,7 @@
 
     <!-- NuGet paketi: dotnet pack -c Release -o ../../paketler -->
     <PackageId>TekSifre.Client.AspNetCore</PackageId>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <Authors>SSO-Projects</Authors>
     <Copyright>Telif Hakkı (c) 2026 SSO-Projects. Tüm hakları saklıdır.</Copyright>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>

@@ -325,7 +325,7 @@ public static class TekSifreApplicationBuilderExtensions
                 && !HttpMethods.IsHead(context.Request.Method)
                 && !HttpMethods.IsOptions(context.Request.Method)
                 && TekSifreRequest.IsApi(context.Request, ts)
-                && !context.Request.Path.StartsWithSegments(ts.NormalizedPrefix)
+                && !TekSifreRequest.IsPackageEndpoint(context.Request, ts)
                 && context.User.Identity?.IsAuthenticated == true
                 && !context.Request.Headers.ContainsKey(ts.CsrfHeaderName))
             {
@@ -360,12 +360,26 @@ public static class TekSifreApplicationBuilderExtensions
 
         // Yerel oturumu kapatır ve TekSifre'den de çıkış yapar. Düz bir HTML form POST'u ile çağrılır (fetch değil),
         // çünkü yanıt TekSifre'ye yönlendirmedir.
-        group.MapPost("/logout", (HttpContext context) =>
-                context.User.Identity?.IsAuthenticated == true
-                    ? Results.SignOut(
-                        new AuthenticationProperties { RedirectUri = LocalUrl.Safe(ts.AfterLogoutPath, "/") },
-                        new[] { TekSifreDefaults.CookieScheme, TekSifreDefaults.OidcScheme })
-                    : Results.LocalRedirect(LocalUrl.Safe(ts.AfterLogoutPath, "/")))
+        // TekSifre ile açılmamış (sub taşımayan) oturum, ör. kurum dışı kullanıcının yerel parola girişi, yalnızca yerelden
+        // kapatılır: TekSifre'de oturumu olmayan kişi TekSifre çıkışına gönderilmez.
+        group.MapPost("/logout", async (HttpContext context) =>
+            {
+                var after = LocalUrl.Safe(ts.AfterLogoutPath, "/");
+                if (context.User.Identity?.IsAuthenticated != true)
+                {
+                    return Results.LocalRedirect(after);
+                }
+
+                if (string.IsNullOrEmpty(context.User.GetTekSifreSubject()))
+                {
+                    await context.SignOutAsync(TekSifreDefaults.CookieScheme);
+                    return Results.LocalRedirect(after);
+                }
+
+                return Results.SignOut(
+                    new AuthenticationProperties { RedirectUri = after },
+                    new[] { TekSifreDefaults.CookieScheme, TekSifreDefaults.OidcScheme });
+            })
             .AllowAnonymous()
             .DisableAntiforgery();
 
@@ -433,6 +447,25 @@ public static class TekSifreApplicationBuilderExtensions
 
 internal static class TekSifreRequest
 {
+    private static readonly string[] PackageRoutes = { "/login", "/logout", "/me", "/backchannel-logout" };
+
+    /// <summary>
+    /// Paketin kendi uçlarından biri mi? CSRF başlığı yalnızca bunlardan istenmez; aynı ön eki (ör. <c>/api/auth</c>)
+    /// paylaşan uygulama uçları (profil güncelleme, şifre değiştirme ...) denetime tabidir.
+    /// </summary>
+    public static bool IsPackageEndpoint(HttpRequest request, TekSifreClientOptions ts)
+    {
+        foreach (var route in PackageRoutes)
+        {
+            if (request.Path.Equals(ts.NormalizedPrefix + route, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static bool IsApi(HttpRequest request, TekSifreClientOptions ts) =>
         !string.IsNullOrWhiteSpace(ts.ApiPathPrefix) && request.Path.StartsWithSegments("/" + ts.ApiPathPrefix.Trim().Trim('/'));
 

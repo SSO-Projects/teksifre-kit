@@ -1,6 +1,6 @@
 {
   "name": "teksifre",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Otomasyonları TekSifre (OpenID Connect tek oturum açma) sistemine bağlama: inceleme raporu, entegrasyon, yerel kayıt ve test.",
   "author": {
     "name": "SSO-Projects"

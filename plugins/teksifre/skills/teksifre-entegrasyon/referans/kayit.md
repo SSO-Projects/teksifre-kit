@@ -4,7 +4,9 @@
 
 Projenin kökünde durur. Yerel TekSifre açılırken okur ve uygulamayı, eksik rolleri ve deneme kullanıcılarını
 oluşturur/günceller (yalnızca demo modunda; canlı TekSifre okumaz). Test aracı da aynı dosyayı kullanır.
-Biçim: `sema/teksifre-istemci.schema.json`, örnek: `sema/ornek-teksifre-istemci.json`.
+Biçim ve örnek kit deposundadır (skill klasöründe değil):
+`https://raw.githubusercontent.com/SSO-Projects/teksifre-kit/main/sema/teksifre-istemci.schema.json`,
+`https://raw.githubusercontent.com/SSO-Projects/teksifre-kit/main/sema/ornek-teksifre-istemci.json`.
 
 ```json
 {
@@ -46,6 +48,9 @@ Yığına göre adresler:
 Ayrı arayüz + sunucu varsa dönüş adresleri **arayüzün** portunu, back-channel **sunucunun** portunu kullanır.
 Deneme kullanıcıları: yerleşik demo kullanıcılar (`akademik1`, `231101001`, `idari1`, `baskan1`, `yonetici`)
 değiştirilemez; yeni rolü denemek için `demoKullanicilar` ile yeni kullanıcı ekleyin (parola aynı: `Demo2026!Sifre`).
+Yerleşik demo kullanıcıların e-postası `@demo.teksifre.local` biçimindedir. E-postayla eşleşmeyi (önceden eklenmiş
+kayıt, karma girişte eski kurum hesabı) denemek için `demoKullanicilar` içinde `eposta` alanı kurum adresi olan bir
+kullanıcı ekleyin. Karma girişte `test.oturumAdresi` paketin `/me` ucu olabilir; test aracı yalnızca TekSifre yolunu dener.
 
 ## Canlı kayıt
 

@@ -203,3 +203,17 @@ public sealed class HelperTests
         Assert.Equal("Bilgisayar Mühendisliği", user.Department);
     }
 }
+
+public sealed class TekSifreUserTests
+{
+    private static ClaimsPrincipal Principal(params Claim[] extra) =>
+        new(new ClaimsIdentity(new[] { new Claim("sub", "kullanici-1") }.Concat(extra), "test", "name", "role"));
+
+    [Fact]
+    public void EmailVerified_yalnizca_claim_true_iken_dogrudur()
+    {
+        Assert.True(TekSifreUser.FromPrincipal(Principal(new Claim("email_verified", "true", ClaimValueTypes.Boolean)))!.EmailVerified);
+        Assert.False(TekSifreUser.FromPrincipal(Principal(new Claim("email_verified", "false", ClaimValueTypes.Boolean)))!.EmailVerified);
+        Assert.False(TekSifreUser.FromPrincipal(Principal())!.EmailVerified);
+    }
+}

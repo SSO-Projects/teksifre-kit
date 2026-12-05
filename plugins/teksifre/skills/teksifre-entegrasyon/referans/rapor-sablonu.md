@@ -49,6 +49,22 @@ Ayrıca: rol atama ekranı var mı, rol her istekte doğrulanıyor mu, "yetkiniz
 uygulama rol adlarından TekSifre rolüyle aynı olan var mı. Karma girişte: hangi roller "dış kullanıcı rolü"
 (parolalı hesaba verilebilen tek roller).
 
+## 5a. Yerel giriş (yalnızca karma girişte)
+Dış kullanıcı rolleri: <parolalı hesaba verilebilen roller>
+
+| # | Asgari güvenlik maddesi (`karma-giris.md` §4) | Durum | Nerede (dosya:satır) |
+|---|---|---|---|
+| 1 | Parola özetlenerek saklanıyor | | |
+| 2 | Hatalı denemede kilitleme / hız sınırı | | |
+| 3 | Sıfırlama bağlantısı tek kullanımlık, süreli, özetlenmiş | | |
+| 4 | Şifre değişince diğer oturumlar kapanıyor | | |
+| 5 | İletiler hesabın varlığını belli etmiyor | | |
+| 6 | Depoda parola ve parolalı seed yok | | |
+| 7 | Oturum HttpOnly çerezde | | |
+
+Ayrıca: kurum hesabı parola sorulmadan yönlendiriliyor mu, kurum adresiyle kayıt reddediliyor mu, mevcut kurum
+hesapları ilk TekSifre girişinde nasıl eşleşiyor, hesap bağlama adımı var mı.
+
 ## 6. Yapılacaklar
 > Ortak paket: <TekSifre.Client.AspNetCore | @teksifre/client>
 - [ ] dosya: ne yapılacak (zorluk)

@@ -10,6 +10,8 @@ const version = JSON.parse(readFileSync(join(root, 'paketler/node/teksifre-clien
 const dotnetVersion = /<Version>([^<]+)<\/Version>/.exec(
   readFileSync(join(root, 'paketler/dotnet/TekSifre.Client.AspNetCore/TekSifre.Client.AspNetCore.csproj'), 'utf8'))[1];
 const release = 'https://github.com/SSO-Projects/teksifre-kit/releases/download';
+// Paketler her kit sürümünün dosyaları arasında yayınlanır; indirme adresi o sürümün etiketini kullanır.
+const tag = `v${JSON.parse(readFileSync(join(root, 'surum.json'), 'utf8')).skill}`;
 const target = join(root, 'plugins/teksifre/skills/teksifre-entegrasyon/referans');
 
 const dotnetInstall = `> Bu dosya \`paketler/dotnet/TekSifre.Client.AspNetCore/README.md\` kopyasıdır (scripts/referanslari-esitle.mjs). Elle düzenlemeyin.
@@ -18,7 +20,7 @@ const dotnetInstall = `> Bu dosya \`paketler/dotnet/TekSifre.Client.AspNetCore/R
 
 \`\`\`bash
 mkdir teksifre-paketler
-curl -L -o teksifre-paketler/TekSifre.Client.AspNetCore.${dotnetVersion}.nupkg ${release}/v${dotnetVersion}/TekSifre.Client.AspNetCore.${dotnetVersion}.nupkg
+curl -L -o teksifre-paketler/TekSifre.Client.AspNetCore.${dotnetVersion}.nupkg ${release}/${tag}/TekSifre.Client.AspNetCore.${dotnetVersion}.nupkg
 dotnet new nugetconfig   # yoksa
 dotnet nuget add source ./teksifre-paketler --name teksifre --configfile nuget.config
 dotnet add <Proje>.csproj package TekSifre.Client.AspNetCore --version ${dotnetVersion}
@@ -33,7 +35,7 @@ const nodeInstall = `> Bu dosya \`paketler/node/teksifre-client/README.md\` kopy
 ## Kurulum (kit Release'inden)
 
 \`\`\`bash
-npm install ${release}/v${version}/teksifre-client-${version}.tgz
+npm install ${release}/${tag}/teksifre-client-${version}.tgz
 \`\`\`
 
 `;

@@ -1,7 +1,17 @@
 {
-  "skill": "0.3.1",
+  "skill": "0.3.2",
   "tarih": "2026-12-05",
   "degisiklikler": [
+    {
+      "surum": "0.3.2",
+      "tarih": "2026-12-05",
+      "ozet": [
+        "Karma giriş Etik Kurul üzerinde baştan sona denendi; bulunan eksikler giderildi (karma-giris.md).",
+        "Mevcut hesaplar kuralı: geçiş öncesinden kalan kurum adresli parolalı hesap ilk TekSifre girişinde doğrulanmış e-postayla eşleşir ve parolası silinir; kurum dışı adresli parolalı hesap e-postayla eşleşmez (karma-giris.md §5).",
+        ".NET paketi 0.2.1: CSRF başlığından yalnızca paketin kendi uçları muaf (0.2.0'da /api/auth ön ekinin tamamı muaftı); çıkış ucu yerel oturumu TekSifre'ye yönlendirmez; TekSifreUser.EmailVerified. Karma giriş için 0.2.1 gerekir.",
+        "5000 portu doluyken ne yapılacağı, user-secrets init adımı, rapor şablonunda yerel giriş tablosu."
+      ]
+    },
     {
       "surum": "0.3.1",
       "tarih": "2026-12-05",

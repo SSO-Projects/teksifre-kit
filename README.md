@@ -91,7 +91,7 @@ Bütün denetimler geçtiyse **Issues → New issue → Canlı kayıt** formunu 
 # Sürüm dosyalarını hazırla (testler + paketler + her platform için yerel TekSifre)
 .\scripts\surum-hazirla.ps1 -TekSifreYolu ..\sso
 # Yayınla
-gh release create v0.3.1 cikti/* --title "v0.3.1" --notes "..."
+gh release create v0.3.2 cikti/* --title "v0.3.2" --notes "..."
 ```
 
 **Her kural / skill değişikliğinde** `surum.json` içindeki `skill` sürümünü yükseltin ve `degisiklikler` listesinin

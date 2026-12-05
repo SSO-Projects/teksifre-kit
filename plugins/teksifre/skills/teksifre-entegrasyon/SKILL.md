@@ -15,7 +15,7 @@ Bu dosyada geçen `referans/...` yolları, bu `SKILL.md` dosyasıyla **aynı kla
 (Claude Code eklentisi, Codex `.agents/skills/teksifre-entegrasyon/` ya da elle kopyalanmış klasör — hepsinde aynı).
 Bu skill belirli bir yapay zekâ aracına bağlı değildir.
 
-**Skill sürümü: 0.3.1** (bu satırı `scripts/referanslari-esitle.mjs` yazar)
+**Skill sürümü: 0.3.2** (bu satırı `scripts/referanslari-esitle.mjs` yazar)
 
 ## Önce: skill güncel mi?
 
@@ -59,7 +59,11 @@ Güncelleme:
 
 ## 0. Ön koşul: yerel TekSifre
 
-`http://localhost:5000/.well-known/openid-configuration` 200 dönüyor mu bak. Dönmüyorsa kullanıcıya şunu söyle ve bekle:
+`http://localhost:5000/.well-known/openid-configuration` 200 dönüyor mu bak. Dönüyorsa bu, başka bir projenin
+json'uyla açılmış bir TekSifre de olabilir: 4. adımda bu projenin json'uyla yeniden başlatılması gerekir. Kullanıcının
+açtığı bir TekSifre'yi (ya da 5000 portunu tutan başka bir programı) **kendin kapatma**; kapatmasını kullanıcıdan iste.
+
+Dönmüyorsa kullanıcıya şunu söyle ve bekle:
 
 > Kitin Releases sayfasından işletim sisteminize uygun `TekSifre-yerel-*.zip` dosyasını indirip açın ve
 > `baslat` betiğini çalıştırın (Windows: `baslat.cmd`). TekSifre http://localhost:5000 adresinde demo kullanıcılarla açılır.
@@ -124,6 +128,14 @@ Cevapları rapora işle. Kullanıcı onay vermeden 3. adıma geçme.
 1. TekSifre'yi json ile yeniden başlat: `baslat.cmd <proje yolu>\teksifre-istemci.json`
    (TekSifre deposundan çalışıyorsa: `dotnet run --project src/TekSifre.IdP -- --istemci <yol>`).
    Açılış günlüğünde "… kaydedildi/güncellendi" satırını gör; hata varsa json'u düzelt.
+   - Çalışan bir TekSifre varsa önce kapatılır (penceresinde Ctrl+C ya da pencereyi kapatmak); aynı anda iki TekSifre
+     5000 portunu kullanamaz.
+   - `baslat.cmd` bir tuşa basılmasını bekleyerek biter: kendi terminalinde çalıştıracaksan arka planda başlat, ya da
+     kullanıcıdan kendi penceresinde çalıştırmasını iste.
+   - 5000 portu başka bir işte kullanılıyorsa ve boşaltılamıyorsa: TekSifre `ASPNETCORE_URLS` ve `TekSifre__Issuer`
+     ortam değişkenlerinin **ikisi de** aynı adrese (ör. `http://localhost:5005`) ayarlanarak açılır, uygulamanın
+     `Authority` ayarı ve test aracının `--teksifre <adres>` seçeneği de o adresi kullanır. Depoya giren dosyalarda
+     adres `http://localhost:5000` kalır.
 2. Uygulamayı çalıştır.
 3. Test aracını çalıştır (proje kökünde):
    ```bash

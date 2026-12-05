@@ -77,6 +77,8 @@ public sealed class PipelineTests : IAsyncLifetime
             await context.SignInAsync(TekSifreDefaults.CookieScheme, new ClaimsPrincipal(identity));
         });
         _app.MapGet("/api/basvurular", () => "basvurular").RequireAuthorization(p => p.RequireRole("Basvuran"));
+        // Uygulamanın, paketle aynı ön eki paylaşan kendi ucu.
+        _app.MapPost("/api/auth/sifre-degistir", () => "degisti").RequireAuthorization();
 
         await _app.StartAsync();
         _client = _app.GetTestClient();
@@ -194,6 +196,26 @@ public sealed class PipelineTests : IAsyncLifetime
         var cookie = await LoginAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, "/api/notlar", cookie)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/api/notlar", cookie, csrf: true)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Paketle_ayni_on_eki_paylasan_uygulama_ucu_da_CSRF_basligi_ister()
+    {
+        var cookie = await LoginAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, "/api/auth/sifre-degistir", cookie)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/api/auth/sifre-degistir", cookie, csrf: true)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Yerel_oturumun_cikisi_TekSifreye_yonlendirmez()
+    {
+        var giris = await _client.GetAsync("/test/yerel-giris");
+        var cookie = giris.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(FakeIdp.ClientId + ".Oturum=", StringComparison.Ordinal)).Split(';')[0];
+
+        var response = await SendAsync(HttpMethod.Post, "/api/auth/logout", cookie);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/", response.Headers.Location!.ToString());
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(FakeIdp.ClientId + ".Oturum=;", StringComparison.Ordinal));
     }
 
     [Fact]
