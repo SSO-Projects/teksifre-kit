@@ -5,6 +5,9 @@ TekSifre'ye bağlanan bir uygulamada öğrenci ve personel TekSifre ile bir kez 
 parolasız geçer, çıkınca hepsinden çıkar. Otomasyonunuz **kurum dışından** kullanıcı alıyorsa (dış başvurucu, iş yeri
 yetkilisi ...) onlar için kendi girişiniz, kaydınız ve şifre işlemleriniz kalır.
 
+**Kılavuzlar:** [Skill ile bağlama](docs/skill-ile-baglama.md) (Claude Code, Codex, Gemini CLI) ·
+[Elle bağlama](docs/elle-baglama.md) (skill ve hazır paket olmadan)
+
 ## Hızlı başlangıç (3 adım)
 
 **1. TekSifre'yi bilgisayarınızda çalıştırın.**
