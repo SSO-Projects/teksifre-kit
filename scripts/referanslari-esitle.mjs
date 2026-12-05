@@ -46,4 +46,21 @@ function copy(source, header, file) {
 
 copy('paketler/dotnet/TekSifre.Client.AspNetCore/README.md', dotnetInstall, 'dotnet.md');
 copy('paketler/node/teksifre-client/README.md', nodeInstall, 'node.md');
+// Skill sürümünün tek kaynağı surum.json'dur: eklenti bildirimi ve SKILL.md ondan damgalanır.
+// Sürüm değişmeden gönderilen içerik, eklentiyi kurmuş kişilere ULAŞMAZ (Claude Code sürüm dizgisine bakar).
+const surum = JSON.parse(readFileSync(join(root, 'surum.json'), 'utf8'));
+if (!/^\d+\.\d+\.\d+$/.test(surum.skill) || surum.degisiklikler?.[0]?.surum !== surum.skill) {
+  throw new Error('surum.json: "skill" x.y.z biçiminde olmalı ve degisiklikler listesinin ilk maddesiyle aynı olmalı.');
+}
+const pluginPath = join(root, 'plugins/teksifre/.claude-plugin/plugin.json');
+const plugin = JSON.parse(readFileSync(pluginPath, 'utf8'));
+plugin.version = surum.skill;
+writeFileSync(pluginPath, JSON.stringify(plugin, null, 2) + '\n');
+const skillPath = join(root, 'plugins/teksifre/skills/teksifre-entegrasyon/SKILL.md');
+const skill = readFileSync(skillPath, 'utf8');
+const damga = /\*\*Skill sürümü: [^*]*\*\*/;
+if (!damga.test(skill)) throw new Error('SKILL.md içinde "**Skill sürümü: ...**" satırı bulunamadı.');
+writeFileSync(skillPath, skill.replace(damga, `**Skill sürümü: ${surum.skill}**`));
+console.log(`Skill sürümü ${surum.skill} (plugin.json ve SKILL.md damgalandı).`);
+
 console.log(`referans/dotnet.md (v${dotnetVersion}) ve referans/node.md (v${version}) güncellendi.`);

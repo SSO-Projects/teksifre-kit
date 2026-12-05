@@ -10,9 +10,9 @@ Amaç: giriş katmanını TekSifre'ye bağlamak, uygulamanın geri kalanını ol
 - `ExternalSubject` sütunu **eklenmez**: bağlantıyı paket `AspNetUserLogins` tablosunda tutar.
 - Roller `AspNetUserRoles`'ta kalır; `[Authorize(Roles = ...)]`, politikalar, `User.Identity.Name`, güvenlik damgası değişmez.
 - Uygulamanın yazacağı tek şey eşleme işlevidir: TekSifre'den gelen kişi hangi yerel kullanıcıdır (aşağıdaki sıra geçerli).
-- Parola formu, kilitleme, şifre sıfırlama ve kayıt ekranları kalkar; `PasswordHash` boş kalır.
+- Kurum dışı kullanıcı yoksa parola formu, şifre sıfırlama ve kayıt ekranları kalkar; `PasswordHash` boş kalır.
 - Rol atama ekranında rol değiştirildiğinde `UpdateSecurityStampAsync` çağrılır (açık oturuma yansıması için).
-- Kurum dışı kullanıcılar için parolayla giriş bilinçli olarak bırakılacaksa o kod yerinde kalabilir.
+- Kurum dışı kullanıcı varsa parolayla giriş, kilitleme, kayıt ve şifre sıfırlama **kalır** (`karma-giris.md`).
 
 Aşağıdaki "Kullanıcı tablosu" bölümündeki sütun önerileri Identity kullanmayan projeler içindir.
 
@@ -36,7 +36,8 @@ Kural `kurallar.md` §2'dedir: TekSifre kim olduğunu söyler, uygulama ne yapab
 - Uygulama rolleri girişte çereze yazılıp bırakılmaz; her istekte veritabanından doğrulanır. Proje bunu zaten
   yapıyorsa dokunma, yapmıyorsa ekle.
 - Uygulamanın rol adı bir TekSifre rolüyle aynıysa (`SistemYoneticisi`, `BolumBaskani`, `Ogrenci`) raporda belirt:
-  .NET paketi TekSifre rollerini de `role` olarak taşıdığı için aynı adlı rol kendiliğinden yetki verir.
+  paket 0.2.0'dan önce TekSifre rollerini de `role` olarak taşıdığı için aynı adlı rol kendiliğinden yetki verirdi;
+  0.2.0 ve sonrasında ayrı taşınır (`kurallar.md` §2.2 madde 4).
 - Uygulamada "bölüm başkanı" bayrağı varsa girişte TekSifre'deki rol + bölümle eşitle; panelden elle verilmesini kapat.
 - Kodda tek rol varsayımı (`user.Role == ...`, `FindFirst("role")`) varsa ve kişi birden çok role sahip olabiliyorsa
   ya çoklu role çevir ya da hangi rolün geçerli olacağını açık karar olarak sor.
@@ -45,9 +46,11 @@ Kural `kurallar.md` §2'dedir: TekSifre kim olduğunu söyler, uygulama ne yapab
 
 ## Kaldırılacaklar
 - Giriş formu, "şifremi unuttum", parola değiştirme, parola sıfırlama talepleri, ilk parola üretimi, kayıt ekranı
+  — **yalnızca kurum dışı kullanıcısı olmayan otomasyonda.** Kurum dışı kullanıcı varsa bunlar kalır ve
+  `karma-giris.md` kurallarına uydurulur; aşağıdaki diğer maddeler her otomasyonda geçerlidir.
 - Uygulamanın kendi JWT üretimi/doğrulaması, `localStorage` token kodu, `Authorization: Bearer` ekleyen istemci kodu
 - Parolalı seed/demo kullanıcıları (yerine `teksifre-istemci.json` içinde `demoKullanicilar`)
-- Testlerdeki parola girişi (yerine paket uçları ve test aracı)
+- Testlerdeki parola girişi (yerine paket uçları ve test aracı; karma girişte yerel yolun testleri kalır)
 
 ## Eklenecekler
 - Paket kurulumu ve uçlar (`/api/auth/login`, `/logout`, `/me`, `/backchannel-logout`)

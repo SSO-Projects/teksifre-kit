@@ -1,0 +1,24 @@
+{
+  "skill": "0.3.0",
+  "tarih": "2026-12-05",
+  "degisiklikler": [
+    {
+      "surum": "0.3.0",
+      "tarih": "2026-12-05",
+      "ozet": [
+        "Yerel giriş kuralı değişti: kurum dışı kullanıcı alan otomasyonlarda kendi giriş, kayıt ve şifre işlemleri kalır (kurallar.md §6, karma-giris.md). Diğer otomasyonlarda yerel giriş yine kaldırılır.",
+        "Kurum hesabı (selcuk.edu.tr adresi, öğrenci numarası) yalnızca TekSifre ile girer; kurum adresiyle yerel kayıt açılamaz.",
+        "Yetkili roller yalnızca TekSifre girişiyle gelir; parolalı yerel hesaba yalnızca dış kullanıcı rolleri verilir.",
+        "Skill işe başlamadan önce sürümünü denetler."
+      ]
+    },
+    {
+      "surum": "0.2.0",
+      "tarih": "2026-12-04",
+      "ozet": [
+        "Rol ilkesi: TekSifre'de yalnızca kullanıcı türü, BolumBaskani ve otomasyon başına tek yönetici rolü durur.",
+        ".NET paketi 0.2.0: ASP.NET Identity modu, .NET 8/9/10."
+      ]
+    }
+  ]
+}

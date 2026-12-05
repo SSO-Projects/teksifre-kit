@@ -134,6 +134,25 @@ uygulama arasında döngüye girer.
 
 Denetleyicilerde TekSifre bilgileri: `User.GetTekSifreUser()` (unvan, bölüm, roller) ve `User.GetTekSifreSubject()`.
 
+### Kurum dışı kullanıcılar (karma giriş)
+
+Otomasyonunuz kurum dışından kullanıcı alıyorsa (TekSifre hesabı olmayan kişiler) onların parolayla girişi kalır ve
+**aynı çerez şemasına** oturum yazar; kurallar skill'in `karma-giris.md` dosyasındadır.
+
+```csharp
+// Yerel parola doğrulandıktan sonra:
+var identity = new ClaimsIdentity(
+    new[] { new Claim("local_user_id", user.Id.ToString()), new Claim("name", user.FullName), new Claim("role", "Basvuran") },
+    TekSifreDefaults.CookieScheme, "name", "role");
+await HttpContext.SignInAsync(TekSifreDefaults.CookieScheme, new ClaimsPrincipal(identity));
+
+// Yerel kullanıcının çıkışı (TekSifre'ye yönlendirmez):
+await HttpContext.SignOutAsync(TekSifreDefaults.CookieScheme);
+```
+
+Bu oturum `[Authorize]` ile çalışır, `SessionLifetime` süresine uyar ve TekSifre çıkışlarından etkilenmez. `/me` ucu
+yalnızca TekSifre oturumlarını döndürür (yerel oturumda 401): arayüz için yerel kullanıcıyı da döndüren kendi ucunuzu yazın.
+
 ## 5. Rol eşleme
 
 `RoleMap`, **uygulama rolü → bu rolü veren TekSifre rolleri** biçimindedir; listedeki herhangi bir rol yeterlidir.
@@ -241,7 +260,7 @@ sağlayıcısı" olur: yalnızca parola sorma adımının yerini alır.
 | Roller (`AspNetUserRoles`), `[Authorize(Roles = ...)]`, politikalar | Çıkış formu `/auth/logout`'a POST eder |
 | `User.Identity.Name`, `ClaimTypes.NameIdentifier`, `ClaimTypes.Role` | Kullanıcılar **parolasız** oluşturulur |
 | Güvenlik damgası (rol / kilit değişikliği birkaç dakikada yansır) | TekSifre'den çıkınca oturum **hemen** kapanır |
-| Parolayla giren yerel hesaplar (varsa, ör. kurum dışı kullanıcılar) | Şifre sıfırlama, kayıt olma ekranları kalkar |
+| Kurum dışı kullanıcınız varsa: parolayla giriş, kayıt, şifre sıfırlama (yalnızca onlar için) | Kurum dışı kullanıcınız yoksa şifre sıfırlama ve kayıt ekranları kalkar |
 
 ### Program.cs
 
@@ -309,7 +328,8 @@ kullanılmaz: roller sizin tablonuzdan, çerez ve CSRF koruması sizin Identity 
 - **Açık oturuma rol değişikliği:** rolü panelden değiştirdiğinizde `UpdateSecurityStampAsync(user)` çağırın (Identity'nin
   olağan kuralı); değişiklik `SecurityStampValidatorOptions.ValidationInterval` içinde yansır.
 - **Parolayla giriş** kodunuz kaldıysa (kurum dışı kullanıcılar için) çalışmaya devam eder; o kullanıcılar `/auth/logout`
-  ile yalnızca yerelden çıkar.
+  ile yalnızca yerelden çıkar. Kurallar skill'in `karma-giris.md` dosyasındadır: kurum hesabı parolayla giremez,
+  eşleme işlevi parolalı hesabı (`HasPasswordAsync`) e-postayla eşleştirmez.
 
 ### Sayfalar
 

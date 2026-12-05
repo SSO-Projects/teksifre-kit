@@ -111,17 +111,50 @@ Listede olmayan bir otomasyon boş satırlardan birini **Kayıt** başvurusunda 
 - Kullanıcıyı **`sub`** ile eşleştirin (değişmez). E-posta, kullanıcı adı, numara değişebilir.
 - Uygulamanın kendi kullanıcı tablosu kalabilir; tabloya `ExternalSubject` (benzersiz) sütunu eklenir.
 - TekSifre'nin vermediği bilgiler (T.C. kimlik no, telefon, IBAN ...) uygulamada **profil tamamlama** ekranıyla alınır.
-  Parola ekranı açılmaz.
+  Bu ekran parola sormaz.
 - `department` bölümün **adıdır** ("Bilgisayar Mühendisliği"). Kod gerekiyorsa uygulamada eşleme tablosu tutun.
 
 ## 5. Güvenlik
 
 - Token tarayıcıda (`localStorage`) tutulmaz. Sunucusu olan uygulama **gizli istemci** olur, tarayıcıya yalnızca HttpOnly çerez gider.
 - İstemci sırrı depoya girmez: yerelde `teksifre-istemci.json` içindeki yerel sır, canlıda ortam değişkeni.
-- Kendi giriş, kayıt, parola sıfırlama ekranı ve parolalı seed kullanıcısı bırakılmaz.
+- Kendi giriş, kayıt ve parola sıfırlama ekranı bırakılmaz. **Tek istisna** kurum dışı kullanıcı alan otomasyonlardır (§6).
+- Parolalı seed / demo kullanıcısı ve depoda parola hiçbir otomasyonda bırakılmaz.
 - Her uygulama back-channel logout ucunu açar: TekSifre'den çıkan kişi her uygulamadan çıkar.
 
-## 6. "Bitti" tanımı
+## 6. Yerel giriş: kurum dışı kullanıcılar
+
+**İlke (karar: 05.12.2026):** TekSifre kurum kullanıcılarının giriş yoludur. Kurum dışından kullanıcı alan otomasyon
+kendi girişini **o kullanıcılar için** korur.
+
+### 6.1 Hangi otomasyon
+
+- Kullanıcılarının tamamı öğrenci ve personel olan otomasyon: yerel giriş, kayıt ve şifre işlemleri **kaldırılır**;
+  herkes TekSifre ile girer.
+- Kurum dışı kullanıcısı olan otomasyon (TekSifre hesabı olmayan kişiler: dış başvurucu, iş yeri yetkilisi ...):
+  yerel giriş, kayıt, şifre sıfırlama ve şifre değiştirme **kalır**. Uygulama: `karma-giris.md`.
+
+"İleride gerekebilir" yerel girişi korumak için gerekçe değildir: bugün kurum dışı bir kullanıcı türü tanımlı olmalıdır.
+
+### 6.2 Kurum hesabı nedir
+
+E-posta adresi `selcuk.edu.tr` ya da bir alt alan adında olan (`@selcuk.edu.tr`, `@<birim>.selcuk.edu.tr`) ve
+9 haneli öğrenci numarasıyla tanınan herkes kurum hesabıdır.
+
+### 6.3 Kurallar
+
+1. Kurum hesabı **yalnızca TekSifre ile** girer; uygulamada parolası olmaz. Giriş ekranına kurum adresi ya da öğrenci
+   numarası yazan kişi parola sorulmadan TekSifre'ye yönlendirilir.
+2. Kurum adresiyle yerel **kayıt açılamaz**, şifre sıfırlama istenemez.
+3. **Yetkili roller yalnızca TekSifre girişiyle gelir.** Yerel parolayla açılan oturum yönetici rolünü, `BolumBaskani`'nı
+   ve uygulamanın karar / yönetim rollerini taşıyamaz; parolalı hesaba yalnızca dış kullanıcı rolleri verilir.
+4. Hesaplar e-posta benzerliğiyle **kendiliğinden birleştirilmez**. Kişi, yerel hesabıyla girmişken "TekSifre hesabımı
+   bağla" adımıyla kendisi bağlar; bağlanan kaydın yerel parolası silinir.
+5. Yerel giriş asgari güvenlik maddelerini sağlar (`karma-giris.md` §4): özetlenmiş parola, kilitleme, doğrulanmış
+   e-posta, tek kullanımlık sıfırlama bağlantısı.
+6. Tek çıkış yalnızca TekSifre ile açılmış oturumları kapsar; yerel kullanıcı yalnızca bulunduğu uygulamadan çıkar.
+
+## 7. "Bitti" tanımı
 
 1. `teksifre-dogrula` tüm denetimleri geçiyor.
 2. Projede `docs/teksifre-entegrasyonu.md` raporu güncel.

@@ -67,6 +67,17 @@ public sealed class PipelineTests : IAsyncLifetime
             await context.SignInAsync(TekSifreDefaults.CookieScheme, new ClaimsPrincipal(identity), properties);
         });
 
+        // Karma giriş (kurum dışı kullanıcı): uygulamanın kendi parola girişi aynı çerez şemasına TekSifre bilgisi
+        // (sub, sid) OLMADAN oturum yazar; çıkışı da yalnızca yerel çerezi siler.
+        _app.MapGet("/test/yerel-giris", async (HttpContext context) =>
+        {
+            var identity = new ClaimsIdentity(
+                new[] { new Claim("local_user_id", "42"), new Claim("name", "Kurum Dışı"), new Claim("role", "Basvuran") },
+                TekSifreDefaults.CookieScheme, "name", "role");
+            await context.SignInAsync(TekSifreDefaults.CookieScheme, new ClaimsPrincipal(identity));
+        });
+        _app.MapGet("/api/basvurular", () => "basvurular").RequireAuthorization(p => p.RequireRole("Basvuran"));
+
         await _app.StartAsync();
         _client = _app.GetTestClient();
     }
@@ -226,5 +237,31 @@ public sealed class PipelineTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.StartsWith(FakeIdp.Issuer + "/connect/endsession", response.Headers.Location!.ToString());
         Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(FakeIdp.ClientId + ".Oturum=;", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Yerel_parola_girisi_ayni_cerezle_calisir_ve_TekSifre_cikisindan_etkilenmez()
+    {
+        var response = await _client.GetAsync("/test/yerel-giris");
+        response.EnsureSuccessStatusCode();
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(FakeIdp.ClientId + ".Oturum=", StringComparison.Ordinal)).Split(';')[0];
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/api/notlar", cookie)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/api/basvurular", cookie)).StatusCode);
+
+        // TekSifre rolü taşımadığı için TekSifre'den gelen role bağlı yetkiyi alamaz.
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Get, "/api/yonetim", cookie)).StatusCode);
+
+        // /me yalnızca TekSifre oturumlarını tanır: yerel kullanıcı için uygulama kendi ucunu yazar.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Get, "/api/auth/me", cookie)).StatusCode);
+
+        // Başka birinin TekSifre çıkışı yerel oturumu düşürmez.
+        var token = _idp.Sign(_idp.LogoutClaims(_time.GetUtcNow(), sid: "oturum-1"));
+        Assert.Equal(HttpStatusCode.OK, (await BackChannelAsync(token)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/api/notlar", cookie)).StatusCode);
+
+        // Mutlak oturum süresi yerel girişte de geçerlidir.
+        _time.Advance(TimeSpan.FromHours(8) + TimeSpan.FromMinutes(1));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Get, "/api/notlar", cookie)).StatusCode);
     }
 }

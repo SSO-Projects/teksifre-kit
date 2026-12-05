@@ -2,6 +2,10 @@
 
 En ucuz yol: giriş sistemi hiç yazılmaz.
 
+Otomasyon **kurum dışı kullanıcı** alacaksa (TekSifre hesabı olamayacak kişiler) aşağıdakilere ek olarak yalnızca o
+kullanıcılar için yerel giriş yazılır: `karma-giris.md`. Bu durumda `ExternalSubject` boş olabilir ve tabloda parola
+özeti alanı bulunur; "Yapılmayacaklar"ın ilk maddesi kurum kullanıcıları için geçerli kalır.
+
 ## Yapılacaklar
 - Kullanıcı tablosu baştan: `Id` (uygulama içi), `ExternalSubject` (TekSifre `sub`, benzersiz, zorunlu), ad, unvan,
   e-posta, bölüm adı, öğrenci/personel no, `CreatedAt`, `LastLoginAt`. Parola alanı **yok**.

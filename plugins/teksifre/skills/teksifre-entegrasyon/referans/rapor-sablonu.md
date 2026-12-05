@@ -7,6 +7,8 @@ Kısa, dosya:satır referanslı, Türkçe yaz. Okuyucu: projenin geliştiriciler
 
 > Durum: <İnceleme bitti, kod değişikliği başlamadı | Entegrasyon sürüyor | Yerel test N/N geçti> (Son güncelleme: GG.AA.YYYY)
 > Yol: <A — Dönüştürme | B — Yarım | C — Baştan kurulum>
+> Giriş modeli: <Yalnızca TekSifre | Karma (kurum dışı kullanıcılar yerel girişle)>
+> Skill sürümü: <SKILL.md'deki sürüm>
 
 ## 1. Nedir?
 Ne işe yarar, kimler kullanır (öğrenci / akademik / idari / kurum dışı), teknoloji (dil, çatı, veritabanı).
@@ -31,7 +33,8 @@ Ne işe yarar, kimler kullanır (öğrenci / akademik / idari / kurum dışı), 
 | 5 | Uygulama rolleri ↔ TekSifre rolleri | | |
 | 6 | Veri kapsamı (`department`, `student_no`) | | |
 | 7 | Çıkış + back-channel logout | | |
-| 8 | Kendi giriş/parola ekranları | | |
+| 8 | Kendi giriş/parola ekranları (kurum dışı kullanıcı yoksa kalkar, varsa `karma-giris.md`) | | |
+| 9 | Kurum dışı kullanıcılar ve yerel girişin asgari güvenliği (yalnızca karma girişte) | | |
 
 ## 4. Hedef mimari
 Kısa şema: tarayıcı → uygulama → TekSifre, back-channel yönü.
@@ -43,7 +46,8 @@ Her uygulama rolü için kaynağı yaz (kural: `kurallar.md` §2).
 | ... | TekSifre (tür / `BolumBaskani` / yönetici rolü) ya da Uygulama (panelden atanır) | ... |
 
 Ayrıca: rol atama ekranı var mı, rol her istekte doğrulanıyor mu, "yetkiniz yok" sayfası var mı,
-uygulama rol adlarından TekSifre rolüyle aynı olan var mı.
+uygulama rol adlarından TekSifre rolüyle aynı olan var mı. Karma girişte: hangi roller "dış kullanıcı rolü"
+(parolalı hesaba verilebilen tek roller).
 
 ## 6. Yapılacaklar
 > Ortak paket: <TekSifre.Client.AspNetCore | @teksifre/client>

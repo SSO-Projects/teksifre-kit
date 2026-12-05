@@ -56,6 +56,16 @@ body:
       placeholder: AkademikPersonel, SdsYoneticisi
     validations:
       required: true
+  - type: dropdown
+    id: giris_modeli
+    attributes:
+      label: Giriş modeli
+      description: Kurum dışı kullanıcınız (TekSifre hesabı olmayan kişiler) varsa "Karma" seçin (kurallar §6).
+      options:
+        - Yalnızca TekSifre
+        - Karma (kurum dışı kullanıcılar yerel girişle)
+    validations:
+      required: true
   - type: textarea
     id: test
     attributes:
