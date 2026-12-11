@@ -222,3 +222,60 @@ test('next-auth sağlayıcısı ID token claimlerinden kullanıcı üretir', () 
   assert.deepEqual(profile.teksifre.appRoles, ['Koordinator']);
   assert.equal(profile.teksifre.sid, 's1');
 });
+
+async function roleQueryToken(change = {}, { typ = 'role-query+jwt', key = keys.privateKey } = {}) {
+  const claims = { sub: 'kullanici-1', ...change };
+  for (const [name, value] of Object.entries(claims)) if (value === undefined) delete claims[name];
+  return new SignJWT(claims).setProtectedHeader({ alg: 'RS256', kid: 'anahtar-1', typ }).setIssuer(change.iss ?? issuer)
+    .setAudience(change.aud ?? `urn:teksifre:rol-sorgusu:${CLIENT_ID}`).setIssuedAt().setExpirationTime('1m').setJti(crypto.randomUUID()).sign(key);
+}
+
+function roleForm(token) {
+  return new Request('http://localhost/api/auth/roles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ role_query_token: token }),
+  });
+}
+
+test('rol sorgusu: roller, kayıt yok ve bilinmiyor yanıtları', async () => {
+  const teksifre = client();
+  const resolve = async (sub) => (sub === 'yonetici-1' ? ['Yönetici', ' Danışman ', 'Yönetici', ''] : sub === 'kayitsiz-1' ? null : undefined);
+
+  const granted = await teksifre.roleQueryResponse(roleForm(await roleQueryToken({ sub: 'yonetici-1' })), resolve);
+  assert.equal(granted.status, 200);
+  assert.equal(granted.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await granted.json(), { erisim: true, roller: ['Yönetici', 'Danışman'] });
+
+  const denied = await teksifre.roleQueryResponse(roleForm(await roleQueryToken({ sub: 'kayitsiz-1' })), resolve);
+  assert.deepEqual(await denied.json(), { erisim: false, roller: [] });
+
+  const unknown = await teksifre.roleQueryResponse(roleForm(await roleQueryToken({ sub: 'baska-1' })), resolve);
+  assert.equal(unknown.status, 204);
+});
+
+test('rol sorgusu yalnızca bu uygulama için imzalanmış rol sorgusu belirtecini kabul eder', async () => {
+  const teksifre = client();
+  let asked = 0;
+  const resolve = async () => { asked += 1; return []; };
+  const cases = [
+    await roleQueryToken({}, { typ: 'JWT' }),
+    await roleQueryToken({ aud: CLIENT_ID }),
+    await roleQueryToken({ aud: 'urn:teksifre:rol-sorgusu:baska-uygulama' }),
+    await roleQueryToken({ iss: 'http://sahte' }),
+    await roleQueryToken({ sub: undefined }),
+    await roleQueryToken({}, { key: otherKeys.privateKey }),
+    await logoutToken(),
+    'bicimsiz',
+  ];
+  for (const token of cases) {
+    assert.equal((await teksifre.roleQueryResponse(roleForm(token), resolve)).status, 400);
+  }
+  assert.equal(asked, 0);
+
+  // Tersi: rol sorgusu belirteci çıkış bildirimi ya da ID token olarak kullanılamaz; logout_token da ID token olamaz.
+  await assert.rejects(teksifre.handleBackChannelLogout(await roleQueryToken()), LogoutTokenError);
+  await assert.rejects(teksifre.verifyIdToken(await roleQueryToken()), { code: 'id_token_invalid' });
+  await assert.rejects(teksifre.verifyIdToken(await roleQueryToken({ aud: CLIENT_ID })), { code: 'id_token_invalid' });
+  await assert.rejects(teksifre.verifyIdToken(await logoutToken()), { code: 'id_token_invalid' });
+});

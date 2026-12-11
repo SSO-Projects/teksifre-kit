@@ -22,6 +22,7 @@ Biçim ve örnek kit deposundadır (skill klasöründe değil):
     "girisDonusAdresleri": ["http://localhost:<arayüz portu>/<dönüş yolu>"],
     "cikisDonusAdresleri": ["http://localhost:<arayüz portu>/<çıkış dönüş yolu>"],
     "backchannelAdresi": "http://localhost:<sunucu portu>/<back-channel yolu>",
+    "rolSorguAdresi": "http://localhost:<sunucu portu>/<paket ön eki>/roles",
     "kapsamlar": "openid profile email roles kurum",
     "izinliRoller": ["AkademikPersonel"]
   },

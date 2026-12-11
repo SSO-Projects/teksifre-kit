@@ -1,6 +1,6 @@
 {
   "name": "@teksifre/client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Node.js / Next.js / NestJS uygulamalarını TekSifre tek oturum açma (SSO) sistemine bağlar: OpenID Connect girişi (Authorization Code + PKCE), rol eşleme, çıkış ve back-channel logout.",
   "type": "module",
   "main": "./src/index.js",

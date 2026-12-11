@@ -96,6 +96,13 @@ export interface TekSifreClient {
   verifyLogoutToken(logoutToken: string): Promise<{ sid: string | null; sub: string | null; jti: string; expiresAt: number }>;
   handleBackChannelLogout(logoutToken: string | null | undefined): Promise<{ sid: string | null; sub: string | null }>;
   backChannelLogoutResponse(request: Request): Promise<Response>;
+  /** TekSifre rol sorgusu belirtecini doğrular (typ, aud, imza, süre). */
+  verifyRoleQueryToken(token: string | null | undefined): Promise<{ sub: string }>;
+  /**
+   * TekSifre ana ekranının rol sorgusunu yanıtlar. `resolve`: rol adları dizisi (kaydı var), `null` (kaydı yok,
+   * kart gizlenir) ya da `undefined` (bilinmiyor) döndürür.
+   */
+  roleQueryResponse(request: Request, resolve: (sub: string) => Promise<string[] | null | undefined> | string[] | null | undefined): Promise<Response>;
   isSessionActive(input: { sid?: string | null; sub?: string | null; loginAt: number | null | undefined }): Promise<boolean>;
   mapRoles(roles: string[]): string[];
   userFromClaims(claims: Record<string, unknown>): TekSifreUser;
@@ -104,6 +111,13 @@ export interface TekSifreClient {
 export declare class TekSifreError extends Error {
   constructor(code: string, message: string);
   code: string;
+}
+
+export declare const ROLE_QUERY_TOKEN_TYPE: 'role-query+jwt';
+export declare const ROLE_QUERY_AUDIENCE_PREFIX: 'urn:teksifre:rol-sorgusu:';
+
+export declare class RoleQueryTokenError extends TekSifreError {
+  constructor(message: string);
 }
 
 export declare class LogoutTokenError extends TekSifreError {

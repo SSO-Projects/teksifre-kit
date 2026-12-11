@@ -215,6 +215,10 @@ public static class TekSifreIdentityExtensions
             .AllowAnonymous()
             .DisableAntiforgery();
 
+        group.MapPost("/roles", TekSifreApplicationBuilderExtensions.HandleRoleQueryAsync)
+            .AllowAnonymous()
+            .DisableAntiforgery();
+
         return group;
     }
 

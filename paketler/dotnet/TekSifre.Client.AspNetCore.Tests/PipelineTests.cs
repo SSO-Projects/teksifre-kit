@@ -39,7 +39,16 @@ public sealed class PipelineTests : IAsyncLifetime
             ["TekSifre:RoleMap:Admin:0"] = "SdsYoneticisi",
         });
 
-        builder.Services.AddTekSifre(builder.Configuration);
+        builder.Services.AddTekSifre(builder.Configuration, o => o.OnRoleQuery = query =>
+        {
+            switch (query.Subject)
+            {
+                case "yonetici-1": query.Grant("Yönetici", " Komisyon üyesi ", "Yönetici", ""); break;
+                case "kayitsiz-1": query.Deny(); break;
+            }
+
+            return Task.CompletedTask;
+        });
         builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_time));
         builder.Services.PostConfigure<OpenIdConnectOptions>(TekSifreDefaults.OidcScheme, o =>
         {
@@ -115,6 +124,65 @@ public sealed class PipelineTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> BackChannelAsync(string token) =>
         _client.PostAsync("/api/auth/backchannel-logout", new FormUrlEncodedContent(new Dictionary<string, string> { ["logout_token"] = token }));
+
+    private Task<HttpResponseMessage> RoleQueryAsync(string token) =>
+        _client.PostAsync("/api/auth/roles", new FormUrlEncodedContent(new Dictionary<string, string> { ["role_query_token"] = token }));
+
+    [Fact]
+    public async Task Rol_sorgusu_uygulamanin_verdigi_rolleri_ya_da_erisim_yok_yanitini_doner()
+    {
+        var now = _time.GetUtcNow();
+
+        var granted = await RoleQueryAsync(_idp.Sign(_idp.RoleQueryClaims(now, "yonetici-1"), RoleQueryTokenValidator.TokenType));
+        Assert.Equal(HttpStatusCode.OK, granted.StatusCode);
+        Assert.Equal("no-store", granted.Headers.CacheControl?.ToString());
+        using var grantedJson = JsonDocument.Parse(await granted.Content.ReadAsStringAsync());
+        Assert.True(grantedJson.RootElement.GetProperty("erisim").GetBoolean());
+        Assert.Equal(new[] { "Yönetici", "Komisyon üyesi" }, grantedJson.RootElement.GetProperty("roller").EnumerateArray().Select(r => r.GetString()).ToArray());
+
+        var denied = await RoleQueryAsync(_idp.Sign(_idp.RoleQueryClaims(now, "kayitsiz-1"), RoleQueryTokenValidator.TokenType));
+        using var deniedJson = JsonDocument.Parse(await denied.Content.ReadAsStringAsync());
+        Assert.False(deniedJson.RootElement.GetProperty("erisim").GetBoolean());
+        Assert.Empty(deniedJson.RootElement.GetProperty("roller").EnumerateArray());
+
+        // Uygulama karar vermediyse gövdesiz yanıt: TekSifre "bilinmiyor" sayar.
+        var unknown = await RoleQueryAsync(_idp.Sign(_idp.RoleQueryClaims(now, "baska-1"), RoleQueryTokenValidator.TokenType));
+        Assert.Equal(HttpStatusCode.NoContent, unknown.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rol_sorgusu_yalnizca_TekSifrenin_bu_uygulama_icin_imzaladigi_rol_sorgusu_belirtecini_kabul_eder()
+    {
+        var now = _time.GetUtcNow();
+        using var foreignKey = System.Security.Cryptography.RSA.Create(2048);
+        Dictionary<string, object?> Claims(Action<Dictionary<string, object?>> change)
+        {
+            var claims = _idp.RoleQueryClaims(now, "yonetici-1");
+            change(claims);
+            return claims;
+        }
+
+        var rejected = new[]
+        {
+            _idp.Sign(_idp.RoleQueryClaims(now, "yonetici-1"), "JWT"),                              // ID token türü
+            _idp.Sign(_idp.LogoutClaims(now, sub: "yonetici-1"), "logout+jwt"),                     // çıkış bildirimi
+            _idp.Sign(Claims(c => c["aud"] = FakeIdp.ClientId), RoleQueryTokenValidator.TokenType),  // aud = client_id (ID token hedefi)
+            _idp.Sign(Claims(c => c["aud"] = RoleQueryTokenValidator.AudiencePrefix + "baska-uygulama"), RoleQueryTokenValidator.TokenType),
+            _idp.Sign(Claims(c => c["iss"] = "http://sahte"), RoleQueryTokenValidator.TokenType),
+            _idp.Sign(Claims(c => c["exp"] = now.ToUnixTimeSeconds() - 600), RoleQueryTokenValidator.TokenType),
+            _idp.Sign(Claims(c => c["sub"] = null), RoleQueryTokenValidator.TokenType),
+            _idp.Sign(_idp.RoleQueryClaims(now, "yonetici-1"), RoleQueryTokenValidator.TokenType, foreignKey),
+            "bozuk",
+        };
+        foreach (var token in rejected)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await RoleQueryAsync(token)).StatusCode);
+        }
+
+        // Tersi: rol sorgusu belirteci çıkış bildirimi olarak kullanılamaz.
+        var asLogout = await BackChannelAsync(_idp.Sign(_idp.RoleQueryClaims(now, "yonetici-1"), RoleQueryTokenValidator.TokenType));
+        Assert.Equal(HttpStatusCode.BadRequest, asLogout.StatusCode);
+    }
 
     [Fact]
     public async Task Oturumsuz_API_istegi_401_sayfa_istegi_giris_ucuna_yonlendirilir()

@@ -54,6 +54,16 @@ public sealed class FakeIdp : IDisposable
         ["events"] = new Dictionary<string, object> { [LogoutTokenValidator.BackChannelLogoutEvent] = new Dictionary<string, object>() },
     };
 
+    public Dictionary<string, object?> RoleQueryClaims(DateTimeOffset now, string? sub = "kullanici-1") => new()
+    {
+        ["iss"] = Issuer,
+        ["aud"] = RoleQueryTokenValidator.AudiencePrefix + ClientId,
+        ["iat"] = now.ToUnixTimeSeconds(),
+        ["exp"] = now.ToUnixTimeSeconds() + 60,
+        ["jti"] = Guid.NewGuid().ToString("N"),
+        ["sub"] = sub,
+    };
+
     public string Sign(Dictionary<string, object?> claims, string typ = "logout+jwt", RSA? key = null)
     {
         var header = new Dictionary<string, object> { ["alg"] = "RS256", ["kid"] = "anahtar-1", ["typ"] = typ };

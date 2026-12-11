@@ -1,7 +1,17 @@
 {
-  "skill": "0.3.2",
-  "tarih": "2026-12-05",
+  "skill": "0.4.0",
+  "tarih": "2026-12-11",
   "degisiklikler": [
+    {
+      "surum": "0.4.0",
+      "tarih": "2026-12-11",
+      "ozet": [
+        "Rol sorgusu: TekSifre ana ekranı kullanıcının otomasyondaki rolünü otomasyona sorar; rol kartta gösterilir, kaydı olmayan kullanıcıya kart gösterilmez. Yalnızca gösterim içindir, yetki denetimi otomasyonda kalır (SKILL.md 3. adım, kayit.md: rolSorguAdresi).",
+        ".NET paketi 0.3.0: OnRoleQuery ve POST {ön ek}/roles ucu (standart mod ve Identity modu). .NET 9 ve 10 bağımlılıkları bilinen açıkları kapatan sürümlere alındı.",
+        "Node paketi 0.2.0: roleQueryResponse / verifyRoleQueryToken. Güvenlik: verifyIdToken artık çıkış bildirimi (logout_token) ya da rol sorgusu belirtecini ID token olarak kabul etmez; verifyIdToken kullanan projeler 0.2.0'a geçmelidir.",
+        "Yerel TekSifre: bölüm başkanı otomasyonları yönetebilir (Ayarlar), pasif otomasyon kalıcı silinebilir, kayıtta rol sorgu adresi alanı."
+      ]
+    },
     {
       "surum": "0.3.2",
       "tarih": "2026-12-05",

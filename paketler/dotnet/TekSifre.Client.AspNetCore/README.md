@@ -221,7 +221,36 @@ Token artık tarayıcıda tutulmaz; `localStorage` ve `Authorization: Bearer` ko
 | redirect_uri | `http://localhost:<arayüz portu>/signin-oidc` |
 | post_logout_redirect_uri | `http://localhost:<arayüz portu>/signout-callback-oidc` |
 | back-channel logout | `http://localhost:<backend portu>/api/auth/backchannel-logout` |
+| rol sorgu adresi (isteğe bağlı) | `http://localhost:<backend portu>/api/auth/roles` |
 | Kapsamlar | `openid profile email roles kurum` |
+
+### Rol sorgusu: TekSifre ana ekranında uygulamadaki rol
+
+Roller uygulamada durur; TekSifre ana ekranı ("Uygulamalarım") kullanıcının sizdeki rolünü göstermek için uygulamanıza
+sorar. `OnRoleQuery` verirseniz paket `POST {prefix}/roles` ucunu yanıtlar (imzalı isteği kendisi doğrular):
+
+```csharp
+builder.Services.AddTekSifre(builder.Configuration, o =>
+{
+    o.OnRoleQuery = async query =>
+    {
+        var db = query.Services.GetRequiredService<AppDbContext>();
+        var user = await db.Users.Include(u => u.Roles)
+            .FirstOrDefaultAsync(u => u.ExternalSubject == query.Subject, query.CancellationToken);
+        if (user is null || !user.IsActive) { query.Deny(); return; }   // kart gösterilmez
+        query.Grant(user.Roles.Select(r => r.DisplayName).ToArray());   // ör. "Yönetici", "Komisyon üyesi"
+    };
+});
+```
+
+- `Grant(...)`: kullanıcının kaydı var; verilen **görünen adlar** kartta rozet olur (boş bırakılabilir).
+- `Deny()`: kaydı / rolü yok; kart o kullanıcıya gösterilmez.
+- İkisi de çağrılmazsa ya da `OnRoleQuery` yoksa TekSifre kartı rol bilgisi olmadan gösterir.
+- TekSifre kaydına **rol sorgu adresi** (`teksifre-istemci.json`: `rolSorguAdresi`) yazılmadıkça sorgu gelmez.
+- Yalnızca gösterim içindir: girişteki ve her istekteki yetki denetiminiz aynen kalır. Henüz hiç giriş yapmamış ama
+  önceden eklenmiş kişi `sub` ile bulunamaz; onu `Deny()` yerine yanıtsız bırakın ki kartı görüp ilk girişini yapabilsin.
+- Identity modunda da aynı ayar geçerlidir (`AddTekSifreIdentity<TUser>(..., o => o.OnRoleQuery = ...)`); kullanıcı
+  `UserManager.FindByLoginAsync(TekSifreDefaults.LoginProvider, query.Subject)` ile bulunur.
 
 ## 8. Tüm ayarlar
 

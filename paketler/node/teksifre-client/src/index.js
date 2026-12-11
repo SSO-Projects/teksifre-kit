@@ -29,6 +29,17 @@ export class TekSifreError extends Error {
   }
 }
 
+export const ROLE_QUERY_TOKEN_TYPE = 'role-query+jwt';
+export const ROLE_QUERY_AUDIENCE_PREFIX = 'urn:teksifre:rol-sorgusu:';
+
+/** Geçersiz role_query_token (TekSifre rol sorgusu). Yanıt 400 olmalıdır. */
+export class RoleQueryTokenError extends TekSifreError {
+  constructor(message) {
+    super('role_query_token_invalid', message);
+    this.name = 'RoleQueryTokenError';
+  }
+}
+
 /** Geçersiz logout_token (Back-Channel Logout 1.0 §2.6). Yanıt 400 olmalıdır. */
 export class LogoutTokenError extends TekSifreError {
   constructor(message) {
@@ -270,13 +281,18 @@ export function createTekSifreClient(options) {
 
   async function verifyIdTokenClaims(idToken) {
     try {
-      const { payload } = await jwtVerify(idToken, await getKeySet(), {
+      const { payload, protectedHeader } = await jwtVerify(idToken, await getKeySet(), {
         issuer: settings.issuer,
         audience: settings.clientId,
         algorithms: ['RS256'],
         clockTolerance: CLOCK_TOLERANCE_SECONDS,
         requiredClaims: ['sub', 'exp', 'iat'],
       });
+      // Aynı anahtarla imzalanan başka belirteç türleri (logout_token, rol sorgusu) ID token yerine geçemez.
+      const type = typeof protectedHeader.typ === 'string' ? protectedHeader.typ.toLowerCase() : null;
+      if ((type !== null && type !== 'jwt') || 'events' in payload) {
+        throw new TekSifreError('id_token_invalid', 'ID token türünde değil.');
+      }
       return payload;
     } catch (error) {
       throw new TekSifreError('id_token_invalid', `ID token doğrulanamadı (${error.code ?? error.name}).`);
@@ -424,6 +440,72 @@ export function createTekSifreClient(options) {
   }
 
   /**
+   * TekSifre'nin rol sorgusu belirtecini doğrular: imza, iss, exp, typ = role-query+jwt (zorunlu),
+   * aud = urn:teksifre:rol-sorgusu:<clientId> ve sub. ID token ve logout_token burada reddedilir.
+   */
+  async function verifyRoleQueryToken(token) {
+    if (typeof token !== 'string' || token.length === 0 || token.length > 8192) {
+      throw new RoleQueryTokenError('role_query_token parametresi yok veya çok uzun');
+    }
+
+    let result;
+    try {
+      result = await jwtVerify(token, await getKeySet(), {
+        issuer: settings.issuer,
+        audience: ROLE_QUERY_AUDIENCE_PREFIX + settings.clientId,
+        algorithms: ['RS256'],
+        clockTolerance: CLOCK_TOLERANCE_SECONDS,
+        maxTokenAge: '10 minutes',
+        requiredClaims: ['iat', 'exp', 'sub'],
+      });
+    } catch (error) {
+      throw new RoleQueryTokenError(`imza veya temel claim doğrulaması başarısız (${error.code ?? error.name})`);
+    }
+
+    const type = typeof result.protectedHeader.typ === 'string' ? result.protectedHeader.typ.toLowerCase() : null;
+    if (type !== ROLE_QUERY_TOKEN_TYPE) throw new RoleQueryTokenError('typ başlığı role-query+jwt değil');
+
+    const sub = text(result.payload.sub);
+    if (!sub) throw new RoleQueryTokenError('sub yok');
+    return { sub };
+  }
+
+  /**
+   * TekSifre ana ekranının rol sorgusunu yanıtlar. Web standardı Request → Response:
+   * `export const POST = (request) => teksifre.roleQueryResponse(request, async (sub) => ...);`
+   *
+   * `resolve(sub)` şunlardan birini döndürür:
+   * - rol adları dizisi (ekranda görünecek adlar; boş olabilir) → kullanıcının kaydı var, kart rollerle gösterilir
+   * - `null` → kullanıcının bu uygulamada kaydı yok, kart gösterilmez
+   * - `undefined` → bilinmiyor, kart rol bilgisi olmadan gösterilir
+   * Yalnızca gösterim içindir; yetki denetimi uygulamada kalır.
+   */
+  async function roleQueryResponse(request, resolve) {
+    const headers = { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' };
+    const invalid = (description) =>
+      new Response(JSON.stringify({ error: 'invalid_request', error_description: description }), { status: 400, headers });
+    const contentType = request.headers.get('content-type') ?? '';
+    if (request.method !== 'POST' || !contentType.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
+      return invalid('form POST bekleniyor');
+    }
+
+    let sub;
+    try {
+      ({ sub } = await verifyRoleQueryToken(new URLSearchParams(await request.text()).get('role_query_token')));
+    } catch (error) {
+      if (error instanceof RoleQueryTokenError) return invalid(error.message);
+      throw error;
+    }
+
+    const answer = await resolve(sub);
+    if (answer === undefined) return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+    if (answer === null) return new Response(JSON.stringify({ erisim: false, roller: [] }), { status: 200, headers });
+    if (!Array.isArray(answer)) throw new TypeError('roleQueryResponse: resolve bir dizi, null ya da undefined döndürmelidir.');
+    const roller = [...new Set(answer.filter((r) => typeof r === 'string').map((r) => r.trim()).filter(Boolean))];
+    return new Response(JSON.stringify({ erisim: true, roller }), { status: 200, headers });
+  }
+
+  /**
    * Yerel oturum hâlâ geçerli mi? Her istekte (ya da oturum okunurken) çağrılır: TekSifre back-channel logout ile
    * kapattıysa veya mutlak ömür (varsayılan 8 saat) dolduysa false.
    */
@@ -442,6 +524,8 @@ export function createTekSifreClient(options) {
     verifyLogoutToken,
     handleBackChannelLogout,
     backChannelLogoutResponse,
+    verifyRoleQueryToken,
+    roleQueryResponse,
     isSessionActive,
     mapRoles: (roles) => mapRoles(roles, settings.roleMap),
     userFromClaims: (claims) => userFromClaims(claims, settings.roleMap),

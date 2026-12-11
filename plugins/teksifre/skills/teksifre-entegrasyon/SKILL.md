@@ -15,7 +15,7 @@ Bu dosyada geçen `referans/...` yolları, bu `SKILL.md` dosyasıyla **aynı kla
 (Claude Code eklentisi, Codex `.agents/skills/teksifre-entegrasyon/` ya da elle kopyalanmış klasör — hepsinde aynı).
 Bu skill belirli bir yapay zekâ aracına bağlı değildir.
 
-**Skill sürümü: 0.3.2** (bu satırı `scripts/referanslari-esitle.mjs` yazar)
+**Skill sürümü: 0.4.0** (bu satırı `scripts/referanslari-esitle.mjs` yazar)
 
 ## Önce: skill güncel mi?
 
@@ -121,7 +121,12 @@ Cevapları rapora işle. Kullanıcı onay vermeden 3. adıma geçme.
    - Kurum dışı kullanıcı **yok** → eski giriş / parola / kayıt ekranlarını kaldır.
    - Kurum dışı kullanıcı **var** → ekranlar kalır, `referans/karma-giris.md` uygulanır (kurum hesabını TekSifre'ye
      yönlendirme, kurum adresiyle kaydı reddetme, yerel girişin asgari güvenliği, hesap bağlama).
-6. Projenin kendi testlerini güncelle ve çalıştır.
+6. Rol sorgusunu bağla (TekSifre ana ekranı kullanıcının bu uygulamadaki rolünü kartta gösterir, kaydı olmayana kartı
+   göstermez): `.NET` → `OnRoleQuery` (`referans/dotnet.md` "Rol sorgusu"), Node → `roleQueryResponse`
+   (`referans/node.md`). Kullanıcıyı `sub` ile bul, rollerin **görünen adlarını** döndür; `teksifre-istemci.json`'a
+   `rolSorguAdresi` ekle. Henüz hiç giriş yapmamış kişiyi "erişimi yok" diye yanıtlama (yanıtsız bırak), yoksa kartı
+   hiç göremez. Bu yalnızca gösterimdir: girişteki ve her istekteki yetki denetimini değiştirme, azaltma.
+7. Projenin kendi testlerini güncelle ve çalıştır.
 
 ## 4. Yerelde kaydet ve test et
 

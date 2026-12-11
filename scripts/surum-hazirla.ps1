@@ -19,7 +19,7 @@ $TekSifreYolu = (Resolve-Path $TekSifreYolu).Path
 
 # Zip'ler Windows'un kendi tar'ı (bsdtar) ile üretilir. PATH'te başka bir tar (Git Bash'in GNU tar'ı) öndeyse
 # '-a ... .zip' zip değil TAR üretir ve kurulum komutları (Expand-Archive, unzip) dosyayı açamaz.
-$tar = Join-Path $env:SystemRoot 'System32	ar.exe'
+$tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 if (-not (Test-Path $tar)) { throw "Windows tar bulunamadı: $tar" }
 function Assert-Zip([string]$yol) {
     $b = [IO.File]::ReadAllBytes($yol)

@@ -18,7 +18,7 @@ Oturumu nerede tuttuğunuza karışmaz: kendi veritabanı oturumunuz, şifreli �
 Paket, TekSifre kitinin Releases sayfasında `.tgz` olarak yayınlanır:
 
 ```bash
-npm install https://github.com/SSO-Projects/teksifre-kit/releases/download/v0.1.0/teksifre-client-0.1.0.tgz
+npm install https://github.com/SSO-Projects/teksifre-kit/releases/download/v0.4.0/teksifre-client-0.2.0.tgz
 ```
 
 Node 20+ gerekir. Bağımlılıklar: `openid-client`, `jose`.
@@ -200,11 +200,30 @@ const redisStore = {
 | `handleBackChannelLogout(token)` | Doğrula + iptal listesine yaz → `{ sid, sub }` |
 | `isSessionActive({ sid, sub, loginAt })` | Kapatılmamış ve 8 saati dolmamış mı |
 | `verifyIdToken(idToken)` | Başka sunucudan gelen ID token → kullanıcı |
+| `roleQueryResponse(request, resolve)` | TekSifre ana ekranının rol sorgusunu yanıtlar (aşağıya bakın) |
 | `sealValue` / `unsealValue` | Kısa ömürlü değerleri şifreli çerezde taşımak için |
 | `nextAuthProvider(options)` | next-auth v4 sağlayıcısı |
 
 Hatalar `TekSifreError` (`code`: `login_expired`, `access_denied`, `id_token_invalid`, `session_revoked`, `config` ...)
 ya da `LogoutTokenError` olarak fırlatılır.
+
+### Rol sorgusu: TekSifre ana ekranında uygulamadaki rol
+
+Roller uygulamada durur; TekSifre ana ekranı kullanıcının sizdeki rolünü göstermek için uygulamanıza sorar.
+TekSifre kaydına rol sorgu adresini (`teksifre-istemci.json`: `rolSorguAdresi`) yazın ve o adreste şunu çalıştırın:
+
+```js
+// app/api/auth/roles/route.js
+export const POST = (request) => teksifre.roleQueryResponse(request, async (sub) => {
+  const user = await db.user.findUnique({ where: { externalSubject: sub }, include: { roles: true } });
+  if (!user) return undefined;            // bilinmiyor: kart rol bilgisi olmadan gösterilir
+  if (!user.isActive) return null;        // kaydı yok: kart gösterilmez
+  return user.roles.map((r) => r.label);  // görünen adlar: "Yönetici", "Danışman"
+});
+```
+
+Paket imzalı isteği kendisi doğrular (yalnızca TekSifre'nin bu uygulama için imzaladığı `role-query+jwt` kabul edilir).
+Yalnızca gösterim içindir; yetki denetiminiz aynen kalır.
 
 ## 7. Bilinmesi gerekenler
 

@@ -78,6 +78,15 @@ public sealed class TekSifreClientOptions
     /// </summary>
     public Func<TekSifreSignInContext, Task>? OnSignedIn { get; set; }
 
+    /// <summary>
+    /// TekSifre ana ekranı kullanıcının bu uygulamadaki rolünü sorduğunda çağrılır (<c>POST {prefix}/roles</c>;
+    /// TekSifre kaydındaki "rol sorgu adresi" bu adrestir). Yerel kullanıcı <see cref="TekSifreRoleQueryContext.Subject"/>
+    /// ile bulunur; kaydı varsa <c>Grant("Yönetici")</c>, yoksa <c>Deny()</c> çağrılır. Atanmazsa uç 404 döner ve
+    /// TekSifre kartı rol bilgisi olmadan gösterir. Yalnızca gösterim içindir: yetki denetimi uygulamada kalır.
+    /// Her iki modda (paketin kendi oturumu ve Identity) çalışır.
+    /// </summary>
+    public Func<TekSifreRoleQueryContext, Task>? OnRoleQuery { get; set; }
+
     internal string EffectiveCookieName => string.IsNullOrWhiteSpace(CookieName) ? $"{ClientId}.Oturum" : CookieName!;
 
     internal string NormalizedAuthority => (Authority ?? "").Trim().TrimEnd('/');

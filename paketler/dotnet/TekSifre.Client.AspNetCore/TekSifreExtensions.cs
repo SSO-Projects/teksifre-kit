@@ -81,6 +81,7 @@ public static class TekSifreServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITekSifreSessionStore, MemoryTekSifreSessionStore>();
         services.TryAddSingleton<LogoutTokenValidator>();
+        services.TryAddSingleton<RoleQueryTokenValidator>();
 
         // OIDC ara katmanı dönüş adresindeki error/error_description değerlerini OLDUĞU GİBİ günlüğe yazar (log enjeksiyonu).
         // Bu kayıt kapatılır; aynı hata OnRemoteFailure içinde temizlenerek yazılır.
@@ -399,7 +400,47 @@ public static class TekSifreApplicationBuilderExtensions
             .AllowAnonymous()
             .DisableAntiforgery();
 
+        // TekSifre ana ekranı için rol sorgusu; bunu da tarayıcı değil TekSifre sunucusu çağırır.
+        group.MapPost("/roles", HandleRoleQueryAsync)
+            .AllowAnonymous()
+            .DisableAntiforgery();
+
         return group;
+    }
+
+    internal static async Task<IResult> HandleRoleQueryAsync(
+        HttpContext context, RoleQueryTokenValidator validator, IOptions<TekSifreClientOptions> options, ILoggerFactory loggers)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var callback = options.Value.OnRoleQuery;
+        if (callback is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (!context.Request.HasFormContentType)
+        {
+            return Invalid("istek application/x-www-form-urlencoded olmalı");
+        }
+
+        var form = await context.Request.ReadFormAsync(context.RequestAborted);
+        var result = await validator.ValidateAsync(form["role_query_token"].ToString(), context.RequestAborted);
+        if (!result.IsValid)
+        {
+            loggers.CreateLogger("TekSifre.Client").LogWarning("Rol sorgusu reddedildi: {Reason}", result.Error);
+            return Invalid(result.Error ?? "token doğrulanamadı");
+        }
+
+        var query = new TekSifreRoleQueryContext(context, result.Subject!);
+        await callback(query);
+
+        // Uygulama karar vermediyse yanıt gövdesizdir: TekSifre bunu "bilinmiyor" sayar.
+        return query.HasAccess is null
+            ? Results.NoContent()
+            : Results.Json(new Dictionary<string, object> { ["erisim"] = query.HasAccess.Value, ["roller"] = query.RoleNames });
+
+        static IResult Invalid(string description) =>
+            Results.Json(new { error = "invalid_request", error_description = description }, statusCode: StatusCodes.Status400BadRequest);
     }
 
     internal static async Task<IResult> HandleBackChannelLogoutAsync(
@@ -447,7 +488,7 @@ public static class TekSifreApplicationBuilderExtensions
 
 internal static class TekSifreRequest
 {
-    private static readonly string[] PackageRoutes = { "/login", "/logout", "/me", "/backchannel-logout" };
+    private static readonly string[] PackageRoutes = { "/login", "/logout", "/me", "/backchannel-logout", "/roles" };
 
     /// <summary>
     /// Paketin kendi uçlarından biri mi? CSRF başlığı yalnızca bunlardan istenmez; aynı ön eki (ör. <c>/api/auth</c>)
